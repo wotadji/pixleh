@@ -126,7 +126,8 @@ export function firstBlockIsFullBleedHero(blocks: MarketingBlockDTO[]): boolean 
   const first = blocks[0];
   if (!first || first.type !== "HERO" || !first.active) return false;
   const d = first.data as { mediaType?: string; heroLayout?: string };
-  return d.mediaType === "photo" && d.heroLayout === "fullBleed";
+  // Photo OU vidéo en style "Plein écran" : le header se superpose dans les deux cas.
+  return (d.mediaType === "photo" || d.mediaType === "video") && d.heroLayout === "fullBleed";
 }
 
 // ------------------------------------------------------------------------------- FEATURES

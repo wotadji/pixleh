@@ -85,6 +85,77 @@ function HeroBlock({ data, blockId }: { data: HeroBlockData; blockId: string }) 
     );
   }
 
+  // Vidéo plein écran en fond (hero dynamique) : la vidéo boucle muette derrière le texte,
+  // dégradé sombre pour la lisibilité, titre révélé mot par mot (voir .hero-word dans
+  // globals.css — animations CSS pures, rendues dès le serveur, coupées si l'utilisateur
+  // demande "réduire les animations"). Demande d'Adriel, 20/10/2026.
+  if (data.mediaType === "video" && data.videoUrl && data.heroLayout === "fullBleed") {
+    const words = tr.title.split(/\s+/).filter(Boolean);
+    return (
+      <section className="relative isolate overflow-hidden bg-[#0b0b0c]" style={bgStyle}>
+        <video
+          src={data.videoUrl}
+          poster={data.imageUrl || undefined}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/70 to-black/50 sm:bg-gradient-to-r sm:from-black sm:via-black/75 sm:to-black/10" />
+        <div className="mx-auto flex min-h-[860px] max-w-6xl items-center px-6 pb-24 pt-0 sm:py-24">
+          <div className="max-w-xl text-left text-white">
+            {tr.eyebrow && (
+              <p
+                className="hero-fade-up text-sm font-medium uppercase tracking-widest text-white/80"
+                style={{ ["--d" as string]: "0ms" }}
+              >
+                {tr.eyebrow}
+              </p>
+            )}
+            <h1 className="mt-4 font-serif text-4xl font-bold sm:text-5xl">
+              {words.map((w, i) => (
+                <span key={i}>
+                  <span className="hero-word" style={{ ["--i" as string]: i }}>
+                    {w}
+                  </span>{" "}
+                </span>
+              ))}
+            </h1>
+            {tr.subtitle && (
+              <p
+                className="hero-fade-up mt-6 max-w-lg text-lg text-white/85"
+                style={{ ["--d" as string]: `${300 + words.length * 70}ms` }}
+              >
+                {tr.subtitle}
+              </p>
+            )}
+            <div
+              className="hero-fade-up mt-8 flex flex-col gap-4 sm:flex-row"
+              style={{ ["--d" as string]: `${450 + words.length * 70}ms` }}
+            >
+              {tr.ctaLabel && data.ctaHref && (
+                <Link href={data.ctaHref} className="btn-primary px-6 py-3 text-base">
+                  {tr.ctaLabel}
+                </Link>
+              )}
+              {tr.secondaryCtaLabel && data.secondaryCtaHref && (
+                <Link
+                  href={data.secondaryCtaHref}
+                  className="inline-flex items-center justify-center rounded-full border border-white/70 px-6 py-3 text-center text-base font-medium text-white transition hover:bg-white/10"
+                >
+                  {tr.secondaryCtaLabel}
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const hasPhoto = data.mediaType === "photo" && !!data.imageUrl;
   const layout: HeroLayout = hasPhoto ? data.heroLayout || "split" : "split";
 

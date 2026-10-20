@@ -15,3 +15,6 @@ tsconfig.tsbuildinfo
 # il tourne très bien ici mais ne doit jamais être versionné : gros binaires, spécifique
 # à la machine d'Adriel).
 actions-runner/
+
+# Photos sources (très lourdes) ayant servi à générer public/hero/hero-loop.mp4 — ne pas versionner/déployer
+public/hero-source/

@@ -193,7 +193,7 @@ function buildTypeData(form: BlockFormState): Record<string, unknown> {
         imageUrl: form.imageUrl || undefined,
         videoUrl: form.videoUrl || undefined,
         backgroundColor: form.backgroundColor || undefined,
-        heroLayout: form.mediaType === "photo" ? form.heroLayout : undefined,
+        heroLayout: form.mediaType === "photo" || form.mediaType === "video" ? form.heroLayout : undefined,
       };
     case "FEATURES":
       return {
@@ -766,15 +766,32 @@ function BlockForm({
             </>
           )}
           {form.mediaType === "video" && (
-            <Field label={t("admin.site.fieldVideoUrl")}>
-              <input
-                className="input"
-                placeholder="https://..."
-                value={form.videoUrl}
-                onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-              />
-              <p className="mt-1 text-xs text-gray-500">{t("admin.site.videoUrlHint")}</p>
-            </Field>
+            <>
+              <Field label={t("admin.site.fieldVideoUrl")}>
+                <input
+                  className="input"
+                  placeholder="https://... ou /hero/hero-loop.mp4"
+                  value={form.videoUrl}
+                  onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+                />
+                <p className="mt-1 text-xs text-gray-500">{t("admin.site.videoUrlHint")}</p>
+              </Field>
+              {/* Vidéo : seuls 2 styles ont du sens — carte à côté du texte (historique) ou
+                  vidéo plein écran en fond (hero dynamique, ajouté le 20/10/2026). */}
+              <Field label={t("admin.site.fieldLayoutStyle")}>
+                <select
+                  className="input"
+                  value={form.heroLayout === "fullBleed" ? "fullBleed" : "split"}
+                  onChange={(e) => setForm({ ...form, heroLayout: e.target.value as HeroLayout })}
+                >
+                  {(["split", "fullBleed"] as const).map((l) => (
+                    <option key={l} value={l}>
+                      {HERO_LAYOUT_LABELS[l]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </>
           )}
         </>
       )}

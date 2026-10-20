@@ -232,6 +232,41 @@ html.dark .text-rose-600 {
   transform: none;
 }
 
+/* Hero vidéo plein écran : titre révélé mot par mot + texte/boutons qui montent en fondu */
+@keyframes hero-word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-word {
+  display: inline-block;
+  opacity: 0;
+  animation: hero-word-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+}
+.hero-fade-up {
+  opacity: 0;
+  animation: hero-fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
 /* Cartes de fonctionnalités : zoom doux de l'image + élévation au survol */
 .feature-card {
   transition:
@@ -269,6 +304,11 @@ html.dark .text-rose-600 {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  .hero-word,
+  .hero-fade-up {
+    opacity: 1;
+    animation: none;
   }
   .feature-card,
   .feature-card img,
