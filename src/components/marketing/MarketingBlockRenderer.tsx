@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { HeroMockup } from "@/components/marketing/HeroMockup";
 import { FinalCtaVisual } from "@/components/marketing/FinalCtaVisual";
+import { Reveal } from "@/components/marketing/Reveal";
 import {
   resolveTranslation,
   normalizeHeroTranslations,
@@ -251,30 +252,34 @@ function FeaturesBlock({ data }: { data: FeaturesBlockData }) {
 
   return (
     <section className="mx-auto max-w-6xl px-6 pb-24 pt-16">
-      <div className="mx-auto max-w-2xl text-center">
+      <Reveal className="mx-auto max-w-2xl text-center">
         {tr.eyebrow && (
           <p className="text-sm font-medium uppercase tracking-widest text-brand-600">{tr.eyebrow}</p>
         )}
         <h2 className="mt-3 font-serif text-3xl font-bold">{tr.title}</h2>
         {tr.subtitle && <p className="mt-4 text-gray-600">{tr.subtitle}</p>}
-      </div>
+      </Reveal>
       <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((f) => {
+        {items.map((f, i) => {
           const itemTr = resolveTranslation(f.translations, locale);
           if (!itemTr) return null;
           return (
-            <div key={f.id} className="card overflow-hidden">
-              {f.imageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={f.imageUrl}
-                  alt=""
-                  className="-mx-6 -mt-6 mb-4 aspect-[4/3] w-[calc(100%+3rem)] object-cover"
-                />
-              )}
-              <h3 className="font-semibold">{itemTr.title}</h3>
-              <p className="mt-2 text-sm text-gray-600">{itemTr.desc}</p>
-            </div>
+            // Cascade : 90 ms de décalage par carte, plafonné à 4 pour qu'une longue liste
+            // ne fasse pas attendre les dernières cartes.
+            <Reveal key={f.id} delay={(i % 4) * 90}>
+              <div className="card feature-card h-full overflow-hidden">
+                {f.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={f.imageUrl}
+                    alt=""
+                    className="-mx-6 -mt-6 mb-4 aspect-[4/3] w-[calc(100%+3rem)] object-cover"
+                  />
+                )}
+                <h3 className="font-semibold">{itemTr.title}</h3>
+                <p className="mt-2 text-sm text-gray-600">{itemTr.desc}</p>
+              </div>
+            </Reveal>
           );
         })}
       </div>
@@ -290,28 +295,28 @@ function CategoriesBlock({ data }: { data: CategoriesBlockData }) {
 
   return (
     <section className="border-t border-gray-100 bg-gray-50 px-6 py-24">
-      <div className="mx-auto max-w-2xl text-center">
+      <Reveal className="mx-auto max-w-2xl text-center">
         {tr.eyebrow && (
           <p className="text-sm font-medium uppercase tracking-widest text-brand-600">{tr.eyebrow}</p>
         )}
         <h2 className="mt-3 font-serif text-3xl font-bold">{tr.title}</h2>
         {tr.subtitle && <p className="mt-4 text-gray-600">{tr.subtitle}</p>}
-      </div>
+      </Reveal>
       <div className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-3">
-        {items.map((cat) => {
+        {items.map((cat, i) => {
           const itemTr = resolveTranslation(cat.translations, locale);
           if (!itemTr) return null;
           return (
-            <span
-              key={cat.id}
-              className="flex items-center gap-2 rounded-full border border-gray-200 bg-white py-2 pl-2 pr-4 text-sm text-gray-700"
-            >
-              {cat.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={cat.imageUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
-              ) : null}
-              {itemTr.label}
-            </span>
+            // Pastilles qui apparaissent une par une (60 ms de décalage, plafonné à 10).
+            <Reveal key={cat.id} as="span" delay={Math.min(i, 10) * 60}>
+              <span className="category-pill flex items-center gap-2 rounded-full border border-gray-200 bg-white py-2 pl-2 pr-4 text-sm text-gray-700">
+                {cat.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={cat.imageUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
+                ) : null}
+                {itemTr.label}
+              </span>
+            </Reveal>
           );
         })}
       </div>
@@ -328,16 +333,18 @@ function RichTextBlock({ data, blockId }: { data: RichTextBlockData; blockId: st
 
   return (
     <section className="mx-auto max-w-3xl px-6 py-16">
-      {tr.eyebrow && (
-        <p className="text-sm font-medium uppercase tracking-widest text-brand-600">{tr.eyebrow}</p>
-      )}
-      {tr.title && <h2 className="mt-3 font-serif text-3xl font-bold sm:text-4xl">{tr.title}</h2>}
+      <Reveal>
+        {tr.eyebrow && (
+          <p className="text-sm font-medium uppercase tracking-widest text-brand-600">{tr.eyebrow}</p>
+        )}
+        {tr.title && <h2 className="mt-3 font-serif text-3xl font-bold sm:text-4xl">{tr.title}</h2>}
+      </Reveal>
       {/* La photo flotte à gauche/droite (float) plutôt qu'une colonne de grille figée : le
           texte s'enroule autour tant que l'image est présente, puis continue en pleine
           largeur une fois l'image dépassée — au lieu de rester coincé dans une demi-colonne
           vide en bas. `overflow-hidden` sert de clearfix (contient le float dans la section,
           même si l'image est plus haute que le texte). */}
-      <div className="mt-8 overflow-hidden">
+      <Reveal delay={120} className="mt-8 overflow-hidden">
         {hasImage && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -354,7 +361,7 @@ function RichTextBlock({ data, blockId }: { data: RichTextBlockData; blockId: st
             <p key={i}>{p}</p>
           ))}
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
@@ -366,7 +373,7 @@ function CtaBlock({ data }: { data: CtaBlockData }) {
 
   return (
     <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-24 lg:grid-cols-2">
-      <div className="text-center lg:order-2 lg:text-left">
+      <Reveal delay={120} className="text-center lg:order-2 lg:text-left">
         <h2 className="font-serif text-3xl font-bold">{tr.title}</h2>
         {tr.subtitle && <p className="mt-3 text-gray-600">{tr.subtitle}</p>}
         {tr.ctaLabel && data.ctaHref && (
@@ -376,16 +383,16 @@ function CtaBlock({ data }: { data: CtaBlockData }) {
             </Link>
           </div>
         )}
-      </div>
+      </Reveal>
       {data.imageUrl ? (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-2xl lg:order-1">
+        <Reveal className="overflow-hidden rounded-2xl border border-gray-200 shadow-2xl lg:order-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={data.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
-        </div>
+        </Reveal>
       ) : data.showVisual !== false ? (
-        <div className="lg:order-1">
+        <Reveal className="lg:order-1">
           <FinalCtaVisual />
-        </div>
+        </Reveal>
       ) : null}
     </section>
   );

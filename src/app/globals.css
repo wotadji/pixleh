@@ -218,9 +218,66 @@ html.dark .text-rose-600 {
   animation: hero-float 7s ease-in-out infinite;
 }
 
+/* Révélation au scroll des blocs marketing (voir Reveal.tsx) */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Cartes de fonctionnalités : zoom doux de l'image + élévation au survol */
+.feature-card {
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.25);
+}
+.feature-card img {
+  transition: transform 0.6s ease;
+}
+.feature-card:hover img {
+  transform: scale(1.06);
+}
+
+/* Pastilles catégories : petit rebond au survol */
+.category-pill {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.category-pill:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-grid-pan,
   .hero-float {
     animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .feature-card,
+  .feature-card img,
+  .category-pill {
+    transition: none;
+  }
+  .feature-card:hover,
+  .feature-card:hover img,
+  .category-pill:hover {
+    transform: none;
   }
 }
