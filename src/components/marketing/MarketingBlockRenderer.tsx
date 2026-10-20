@@ -104,9 +104,12 @@ function HeroBlock({ data, blockId }: { data: HeroBlockData; blockId: string }) 
           aria-hidden="true"
           className="absolute inset-0 -z-20 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/70 to-black/50 sm:bg-gradient-to-r sm:from-black sm:via-black/75 sm:to-black/10" />
-        <div className="mx-auto flex min-h-[860px] max-w-6xl items-center px-6 pb-24 pt-0 sm:py-24">
-          <div className="max-w-xl text-left text-white">
+        {/* Mur de photos plein cadre + voile sombre : plus opaque au centre (zone du texte),
+            plus léger sur les bords pour laisser les photos respirer. */}
+        <div className="absolute inset-0 -z-10 bg-black/45" />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.82)_0%,rgba(0,0,0,0.6)_45%,rgba(0,0,0,0.15)_100%)]" />
+        <div className="mx-auto flex min-h-[860px] max-w-6xl items-center justify-center px-6 pb-24 pt-0 sm:py-24">
+          <div className="max-w-2xl text-center text-white">
             {tr.eyebrow && (
               <p
                 className="hero-fade-up text-sm font-medium uppercase tracking-widest text-white/80"
@@ -126,14 +129,14 @@ function HeroBlock({ data, blockId }: { data: HeroBlockData; blockId: string }) 
             </h1>
             {tr.subtitle && (
               <p
-                className="hero-fade-up mt-6 max-w-lg text-lg text-white/85"
+                className="hero-fade-up mx-auto mt-6 max-w-lg text-lg text-white/85"
                 style={{ ["--d" as string]: `${300 + words.length * 70}ms` }}
               >
                 {tr.subtitle}
               </p>
             )}
             <div
-              className="hero-fade-up mt-8 flex flex-col gap-4 sm:flex-row"
+              className="hero-fade-up mt-8 flex flex-col justify-center gap-4 sm:flex-row"
               style={{ ["--d" as string]: `${450 + words.length * 70}ms` }}
             >
               {tr.ctaLabel && data.ctaHref && (
