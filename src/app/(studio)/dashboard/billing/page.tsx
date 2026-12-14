@@ -21,6 +21,15 @@ export default async function BillingPage() {
     getQuotaStatus(studioId),
   ]);
 
+  // Plan.boothlehEnabled (cahier des charges BoothLeh 14.5) trop récent pour le Prisma
+  // Client généré du sandbox -- même limitation/workaround que isSocialDefault (voir
+  // dashboard/galleries/[id]/page.tsx) : lu via $queryRaw puis fusionné ci-dessous plutôt
+  // que via l'API typée, qui ne le connaît pas encore.
+  const boothlehRows = await prisma.$queryRaw<{ id: string; boothlehEnabled: boolean }[]>`
+    SELECT "id", "boothlehEnabled" FROM "Plan" WHERE "id" = ANY(${plans.map((p) => p.id)})
+  `;
+  const boothlehById = new Map(boothlehRows.map((r) => [r.id, r.boothlehEnabled]));
+
   const items: BillingPlanItem[] = plans.map((plan) => ({
     id: plan.id,
     slug: plan.slug,
@@ -29,7 +38,7 @@ export default async function BillingPage() {
     priceMonthlyCents: plan.priceMonthlyCents,
     priceAnnualCents: plan.priceAnnualCents,
     isFree: plan.isFree,
-    features: buildPlanFeatureList(plan, liveFeatures),
+    features: buildPlanFeatureList({ ...plan, boothlehEnabled: boothlehById.get(plan.id) ?? false }, liveFeatures),
     // Un plan payant peut exister côté admin sans avoir encore été synchronisé avec Stripe
     // (Price manquant) — le bouton doit rester désactivé plutôt que d'échouer au clic.
     synced: plan.isFree || Boolean(plan.stripePriceIdMonthly && plan.stripePriceIdAnnual),

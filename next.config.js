@@ -14,7 +14,13 @@ const CSP = [
   // visible en dehors de la console) — régression trouvée le 21/07/2026.
   "img-src 'self' data: blob: https:",
   "media-src 'self' https:",
-  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
+  // "'self'" ajouté le 11 décembre 2026 (cahier des charges BoothLeh 14.22) : la page
+  // /dashboard/boothleh/[id] embarque les réglages opérateur BoothLeh (Envoi/Cadre/Retouche)
+  // dans un iframe pointant vers /boothleh/launch-operateur (même origine, proxifié vers le
+  // backend BoothLeh par le rewrite ci-dessous) -- sans "'self'" ici, le CSP bloquait cet
+  // iframe silencieusement (frame-src explicite = liste blanche stricte, pas de "'self'"
+  // implicite), même en même origine.
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
@@ -50,16 +56,26 @@ const nextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
   },
+  // Le proxy vers le backend BoothLeh (/boothleh/*) n'est PLUS géré ici depuis le
+  // 14/12/2026 : le mécanisme "rewrites" de Next.js ne sait pas relayer une connexion
+  // WebSocket (upgrade HTTP, nécessaire pour l'agent caméra local) ni cibler un socket
+  // Unix (nécessaire en production, voir server.js). Le proxy complet (HTTP + WebSocket,
+  // socket Unix ou host:port selon BOOTHLEH_BACKEND_SOCKET/BOOTHLEH_BACKEND_URL) est
+  // maintenant codé à la main dans server.js, en amont de Next.js. Le frontend du backend
+  // (borne.html, etc.) continue d'utiliser des chemins relatifs, donc rien ne change côté
+  // Python — voir BoothLeh/claude/boothleh-architecture-agent-central.md.
   // Le stockage se fait sur un serveur de fichiers distant (SFTP), servi via
   // l'API interne /api/files/[...path], donc pas besoin de domaines d'images externes
   // sauf si vous exposez le serveur de fichiers directement en HTTP (voir README).
+  //
+  // remotePatterns vide (13/12/2026, audit sécurité Cloudflare finding #8) : hostname: "**"
+  // autorisait l'optimiseur d'images Next.js (/_next/image?url=...) à aller chercher
+  // N'IMPORTE QUELLE URL HTTPS, alors qu'aucun composant de ce projet n'utilise next/image
+  // avec une source externe (confirmé : aucun import de "next/image" dans src/) — un vecteur
+  // de SSRF/reconnaissance gratuit, sans aucun bénéfice fonctionnel. Si un jour une source
+  // d'image externe légitime est ajoutée, déclarez ICI son hostname précis, jamais "**".
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
+    remotePatterns: [],
   },
   eslint: {
     ignoreDuringBuilds: false,

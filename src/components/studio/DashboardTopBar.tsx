@@ -30,6 +30,12 @@ const SECTION_LABEL_KEYS: Record<string, string> = {
   billing: "nav.billing",
   website: "nav.website",
   settings: "nav.settings",
+  // Cahier des charges BoothLeh 14.22 : /dashboard/boothleh/[id] (réglages d'un projet,
+  // embarqués dans l'écosystème Pixleh) a besoin du même mécanisme de segment dynamique
+  // que /dashboard/galleries/[id] ci-dessous (voir breadcrumbExtra) -- "boothleh" doit donc
+  // apparaître ici pour que le 2e niveau du fil d'Ariane affiche "BoothLeh" plutôt que le
+  // segment d'URL brut.
+  boothleh: "nav.boothleh",
 };
 
 // Seules ces 3 sections ont une page "new" avec une clé i18n dédiée (voir dictionaries.ts) —

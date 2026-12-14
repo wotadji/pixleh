@@ -27,6 +27,10 @@ export function DashboardShell({
   profileIncomplete?: boolean;
   missingLogo?: boolean;
   missingContactEmail?: boolean;
+  /** Plan du studio + feature flag plateforme (voir /dashboard/layout.tsx) — affiche ou non
+   * le lien "BoothLeh" dans la sidebar (voir DashboardSidebar), cahier des charges BoothLeh
+   * 14.1. */
+  boothlehAccess?: boolean;
 }) {
   const { t } = useLanguage();
   const pathname = usePathname();

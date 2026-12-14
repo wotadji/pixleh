@@ -265,6 +265,7 @@ export const planSchema = z.object({
   tipAtBooking: z.boolean().optional(),
   manualBookingApproval: z.boolean().optional(),
   bookingReminders: z.boolean().optional(),
+  boothlehEnabled: z.boolean().optional(),
   isFree: z.boolean().optional(),
   active: z.boolean().optional(),
   sortOrder: z.number().int().optional(),

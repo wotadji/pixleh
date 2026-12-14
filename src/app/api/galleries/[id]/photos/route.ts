@@ -7,6 +7,8 @@ import { getQuotaStatus } from "@/lib/quotas";
 import { processAndStoreUpload } from "@/lib/image";
 import { getStorage } from "@/lib/storage";
 import { rejectPhotoReason as rejectReason } from "@/lib/photoUpload";
+import { isBoothlehCollection } from "@/lib/boothleh";
+import { notifyBoothlehPhotoAdded } from "@/lib/boothlehWebhook";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -62,6 +64,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (files.length === 0) {
       return NextResponse.json({ error: "Aucun fichier reçu" }, { status: 400 });
     }
+
+    // Upload classique dans le set "BoothLeh" (sélecteur de set normal, pas l'API publique
+    // de la borne) : déclenche quand même l'indexation immédiate côté BoothLeh pour chaque
+    // photo créée ci-dessous — c'est le scénario "je shoote, je sauvegarde directement dans
+    // la galerie" (voir cahier des charges BoothLeh section 14.9, isBoothlehCollection et
+    // notifyBoothlehPhotoAdded).
+    const isBoothlehUpload = collectionId ? await isBoothlehCollection(collectionId) : false;
 
     const lastPhoto = await prisma.photo.findFirst({
       where: { galleryId: gallery.id },
@@ -175,6 +184,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       }
       created.push({ ...photo, portfolioTagged, socialTagged });
       bytesAddedSoFar += processed.sizeBytes || 0;
+      if (isBoothlehUpload) {
+        notifyBoothlehPhotoAdded(gallery.id, photo.id);
+      }
 
       if (coverReplacedBy === hash) {
         await prisma.gallery.update({ where: { id: gallery.id }, data: { coverPhotoId: photo.id } });

@@ -20,6 +20,7 @@ export function DashboardSidebar({
   onClose,
   manualCollapsed = null,
   onToggleCollapsed,
+  boothlehAccess = false,
 }: {
   /** Nom du studio (Studio.name), affiché sous "pixleh" — remplace le nom de l'utilisateur
    * connecté (30/07/2026, demande d'Adriel) : le studio peut avoir plusieurs membres (OWNER/
@@ -50,6 +51,12 @@ export function DashboardSidebar({
    * masquait complètement le repli automatique sur toutes les autres pages). */
   manualCollapsed?: boolean | null;
   onToggleCollapsed?: (next: boolean) => void;
+  /** Plan du studio (Plan.boothlehEnabled) ET feature plateforme ("boothleh") toutes les
+   * deux vraies (voir dashboard/layout.tsx) -- affiche le lien "BoothLeh" juste au-dessus de
+   * "Paramètres" (cahier des charges BoothLeh 14.1 : "positionné dans la section 'Site &
+   * réglages' de la sidebar réelle, juste au-dessus de Paramètres"). Masqué entièrement
+   * (pas grisé) sinon -- l'upsell se fait depuis Facturation, pas ici. */
+  boothlehAccess?: boolean;
 }) {
   const { t } = useLanguage();
   const pathname = usePathname();
@@ -127,6 +134,15 @@ export function DashboardSidebar({
       label: t("nav.groupSite"),
       items: [
         { href: "/dashboard/website", label: t("nav.website"), icon: <IconGlobe />, onboarding: "website" },
+        // Lien "BoothLeh" (borne de retrouvailles photo, voir cahier des charges BoothLeh
+        // section 14.1) -- juste au-dessus de "Paramètres" comme prévu par la maquette,
+        // visible seulement si le plan du studio inclut BoothLeh (voir boothlehAccess
+        // ci-dessus) : masqué plutôt que grisé pour les studios qui n'y ont pas accès, l'upsell
+        // se fait depuis Facturation (voir /dashboard/boothleh, qui affiche son propre écran
+        // d'upsell en repli pour un accès direct par URL).
+        ...(boothlehAccess
+          ? [{ href: "/dashboard/boothleh", label: t("nav.boothleh"), icon: <IconBoothleh /> }]
+          : []),
         { href: "/dashboard/settings", label: t("nav.settings"), icon: <IconSettings /> },
       ],
     },
@@ -462,6 +478,21 @@ function IconSettings() {
         d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.5-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-6l-.3 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 11a7.6 7.6 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.3 2.6h6l.3-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.5Z"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+/** Icône du lien "BoothLeh" -- cadre de scan facial, distinct des pictos Pixleh
+ * environnants pour bien marquer que c'est un module propre (voir l'accent or dédié à
+ * BoothLeh dans la maquette, cahier des charges 14.3). */
+function IconBoothleh() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M4 8V6a2 2 0 0 1 2-2h2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 8V6a2 2 0 0 0-2-2h-2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 16v2a2 2 0 0 0 2 2h2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 16v2a2 2 0 0 1-2 2h-2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }

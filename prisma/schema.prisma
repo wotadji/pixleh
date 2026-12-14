@@ -81,6 +81,9 @@ model Studio {
   /// d'Adriel : "dans le sidebar ajouter la fonctionnalité transfert rapide permettant de
   /// transferer des traveaux sans toute fois creer une galerie".
   quickTransfers QuickTransfer[]
+  /// Clés API permettant à un service tiers (ex: BoothLeh, voir ApiKey) d'appeler
+  /// les routes /api/public/* en son nom, sans session NextAuth.
+  apiKeys        ApiKey[]
 }
 
 /// Palier tarifaire — entièrement gérable depuis le panel admin plateforme (/admin/plans,
@@ -108,6 +111,15 @@ model Plan {
   customDomainAllowed  Boolean  @default(false)
   /// Retire la mention "Propulsé par pixleh" du pied de page galerie/site public.
   removeBranding       Boolean  @default(false)
+  /// Débloque le module BoothLeh (borne de retrouvailles photo par reconnaissance faciale,
+  /// voir le projet BoothLeh et claude/cahier-des-charges-boothleh.md, section 14) pour les
+  /// studios sur ce plan — contrôlé ici comme n'importe quelle autre fonctionnalité du plan
+  /// (voir customDomainAllowed/removeBranding ci-dessus), avec le même garde-fou
+  /// PlatformFeature("boothleh") côté src/lib/platformFeatures.ts : les deux doivent être
+  /// vrais pour que le lien "BoothLeh" apparaisse dans la sidebar et que la page
+  /// /dashboard/boothleh soit accessible. Décision du 8 décembre 2026 : débloqué à partir du
+  /// plan Plus par défaut (à cocher depuis /admin/plans, pas une contrainte en dur ici).
+  boothlehEnabled      Boolean  @default(false)
   /// Commission prélevée sur les ventes boutique (0 à 100), typiquement non nulle
   /// uniquement sur le plan gratuit — voir la page tarifs Pixieset dont on s'inspire.
   /// L'enforcement réel (retenue Stripe) est un chantier Stripe Connect séparé, non
@@ -533,6 +545,11 @@ model Gallery {
   /// pas de mot de passe, juste un email (stocké dans GalleryGuest), limité aux sets dont
   /// `visibility` contient GUEST. Généré automatiquement à la création de la galerie.
   guestSlug       String?       @unique
+  /// Identifiant de l'événement côté BoothLeh (intégration caméra/reconnaissance
+  /// faciale, voir cahier des charges BoothLeh) : permet à POST /api/public/galleries
+  /// de retrouver/recréer la bonne galerie de façon idempotente plutôt que de se fier
+  /// au titre. Null pour toute galerie créée normalement depuis le dashboard.
+  externalRef     String?       @unique
   /// Autorise (ou non) le téléchargement des photos depuis le lien invité — indépendant
   /// du réglage `allowDownload` qui, lui, gouverne le lien client.
   allowGuestDownload Boolean    @default(false)
@@ -900,6 +917,17 @@ model Collection {
   /// temps) : lu/écrit via $queryRaw/$executeRaw en attendant qu'Adriel relance
   /// `prisma generate && prisma db push`.
   isSocialDefault Boolean @default(false)
+  /// Marque le set «BoothLeh» (intégration appareil de reconnaissance faciale, voir
+  /// cahier des charges BoothLeh) créé automatiquement : soit à la création d'une nouvelle
+  /// galerie par POST /api/public/galleries, soit lors du rattachement d'un événement
+  /// BoothLeh à une galerie EXISTANTE (galleryId fourni dans le body) -- dans ce second cas
+  /// ce set est ajouté EN PLUS des sets déjà présents, sans toucher aux photos existantes
+  /// de la galerie (voir Gallery.externalRef : une galerie avec externalRef non nul a
+  /// toujours exactement un set isBoothlehSet=true, créé au même moment). Même limitation
+  /// que isSocialDefault ci-dessus : trop récent pour le Prisma Client généré du sandbox,
+  /// lu/écrit via $queryRaw/$executeRaw en attendant qu'Adriel relance
+  /// `prisma generate && prisma db push`.
+  isBoothlehSet Boolean @default(false)
   /// Invités ayant reçu un accès limité à CE set précisément (GalleryGuest.allSetsAccess =
   /// false) — voir /approve-guest/[token].
   guestAllowedFor GalleryGuest[] @relation("GuestAllowedCollections")
@@ -957,6 +985,9 @@ model Photo {
   /// Entrées dans les collections privées des clients (voir ClientCollectionPhoto) —
   /// jamais exposé côté studio.
   clientCollectionEntries ClientCollectionPhoto[]
+  /// Tags d'invité reconnu par reconnaissance faciale côté BoothLeh (voir PhotoGuestTag)
+  /// — jamais de donnée biométrique ici, uniquement un identifiant opaque.
+  guestTags     PhotoGuestTag[]
 
   @@index([galleryId])
   @@index([galleryId, contentHash])
@@ -1600,4 +1631,43 @@ model BlogPost {
 
   @@unique([studioId, slug])
   @@index([studioId])
+}
+
+/// Clé API d'un studio pour l'intégration BoothLeh (appareil de reconnaissance faciale,
+/// voir cahier des charges BoothLeh — remplace Google Drive comme stockage de l'événement).
+/// Authentifie les appels serveur-à-serveur sur /api/public/* (voir src/lib/apiKeyAuth.ts),
+/// sur le même principe que CRON_SECRET (src/app/api/cron/*) mais une clé par studio plutôt
+/// qu'un secret global. La clé en clair n'est jamais stockée, seulement son empreinte
+/// SHA-256 (keyHash) — affichée en entier une seule fois à la création côté dashboard,
+/// keyPrefix sert ensuite à la reconnaître dans la liste sans pouvoir la deviner.
+model ApiKey {
+  id         String    @id @default(cuid())
+  studioId   String
+  studio     Studio    @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  name       String
+  keyPrefix  String
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([studioId])
+}
+
+/// Associe une photo à un invité reconnu par reconnaissance faciale côté BoothLeh. La
+/// reconnaissance (détection, embeddings) reste 100% locale à l'appareil BoothLeh — RGPD :
+/// aucune donnée biométrique ne transite par ni n'est stockée dans Pixleh. `guestKey` est un
+/// identifiant opaque généré par BoothLeh par visage reconnu au sein d'un même événement
+/// (jamais réutilisé d'un événement à l'autre), utilisé par
+/// GET /api/public/galleries/[id]/guest/[guestKey] pour retrouver les photos d'un invité.
+model PhotoGuestTag {
+  id         String   @id @default(cuid())
+  photoId    String
+  photo      Photo    @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  guestKey   String
+  confidence Float?
+  createdAt  DateTime @default(now())
+
+  @@unique([photoId, guestKey])
+  @@index([guestKey])
 }
