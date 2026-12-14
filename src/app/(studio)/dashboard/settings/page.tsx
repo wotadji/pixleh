@@ -30,7 +30,15 @@ function makeSlideId() {
   return `slide-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-type SettingsTab = "profile" | "account" | "password" | "watermark" | "carousel" | "bookingTypes" | "billing";
+type SettingsTab =
+  | "profile"
+  | "account"
+  | "password"
+  | "watermark"
+  | "carousel"
+  | "bookingTypes"
+  | "billing"
+  | "integrations";
 
 export default function SettingsPage() {
   const { t, locale } = useLanguage();
@@ -81,7 +89,63 @@ export default function SettingsPage() {
     { key: "carousel", label: t("settings.carouselSection"), icon: <TabIconImages /> },
     { key: "bookingTypes", label: t("settings.bookingTypesSection"), icon: <TabIconCalendar /> },
     { key: "billing", label: t("settings.billingSection"), icon: <TabIconCard /> },
+    { key: "integrations", label: t("settings.integrationsSection"), icon: <TabIconKey /> },
   ];
+
+  // Intégrations tierces (clés API — voir src/lib/apiKeyAuth.ts et /api/public/galleries,
+  // intégration BoothLeh : l'appareil de reconnaissance faciale stocke les photos de
+  // l'événement ici à la place de Google Drive, voir le cahier des charges BoothLeh).
+  const [apiKeys, setApiKeys] = useState<
+    { id: string; name: string; keyPrefix: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }[]
+  >([]);
+  const [apiKeysLoading, setApiKeysLoading] = useState(false);
+  const [newKeyName, setNewKeyName] = useState("");
+  const [newKeyPlain, setNewKeyPlain] = useState<string | null>(null);
+  const [apiKeyGenerating, setApiKeyGenerating] = useState(false);
+
+  async function loadApiKeys() {
+    setApiKeysLoading(true);
+    try {
+      const res = await fetch("/api/settings/api-keys");
+      if (res.ok) {
+        const data = await res.json();
+        setApiKeys(data.keys || []);
+      }
+    } finally {
+      setApiKeysLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (tab === "integrations") loadApiKeys();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  async function generateApiKeyHandler() {
+    setApiKeyGenerating(true);
+    setNewKeyPlain(null);
+    try {
+      const res = await fetch("/api/settings/api-keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newKeyName.trim() || undefined }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setNewKeyPlain(data.plainKey);
+        setNewKeyName("");
+        await loadApiKeys();
+      }
+    } finally {
+      setApiKeyGenerating(false);
+    }
+  }
+
+  async function revokeApiKey(id: string) {
+    if (!confirm(t("settings.integrations.revokeConfirm"))) return;
+    const res = await fetch(`/api/settings/api-keys/${id}`, { method: "DELETE" });
+    if (res.ok) await loadApiKeys();
+  }
 
   // Profil studio (affiché aux clients : couvertures de galerie, site public...)
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -1115,6 +1179,70 @@ export default function SettingsPage() {
             {billingError && <span className="ml-2 text-sm text-red-600">{billingError}</span>}
           </form>
         )}
+
+        {tab === "integrations" && (
+          <div className="card space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold">{t("settings.integrations.title")}</h2>
+              <p className="mt-1 text-xs text-gray-500">{t("settings.integrations.description")}</p>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                className="input flex-1"
+                placeholder={t("settings.integrations.namePlaceholder")}
+                value={newKeyName}
+                onChange={(e) => setNewKeyName(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={generateApiKeyHandler}
+                disabled={apiKeyGenerating}
+                className="btn-primary whitespace-nowrap text-sm"
+              >
+                {t("settings.integrations.generate")}
+              </button>
+            </div>
+
+            {newKeyPlain && (
+              <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+                <p className="mb-1 font-medium text-amber-800">{t("settings.integrations.copyWarning")}</p>
+                <code className="block select-all break-all rounded bg-white px-2 py-1 text-xs">{newKeyPlain}</code>
+              </div>
+            )}
+
+            <div className="divide-y">
+              {apiKeys.filter((k) => !k.revokedAt).length === 0 && !apiKeysLoading && (
+                <p className="py-2 text-sm text-gray-500">{t("settings.integrations.empty")}</p>
+              )}
+              {apiKeys
+                .filter((k) => !k.revokedAt)
+                .map((k) => (
+                  <div key={k.id} className="flex items-center justify-between py-2 text-sm">
+                    <div>
+                      <p className="font-medium">
+                        {k.name} <span className="font-mono text-xs text-gray-400">{k.keyPrefix}…</span>
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {t("settings.integrations.created")} {new Date(k.createdAt).toLocaleDateString()}
+                        {" · "}
+                        {t("settings.integrations.lastUsed")}{" "}
+                        {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : t("settings.integrations.never")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => revokeApiKey(k.id)}
+                      className="text-xs font-medium text-red-600 hover:underline"
+                    >
+                      {t("settings.integrations.revoke")}
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {cropFile && (
@@ -1266,6 +1394,17 @@ function TabIconCard() {
       <rect x="2.5" y="5.5" width="19" height="13" rx="2" />
       <path d="M2.5 10h19" strokeLinecap="round" />
       <path d="M6 14.5h4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TabIconKey() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="8" cy="15" r="3.5" />
+      <path d="M10.5 12.5L19 4" strokeLinecap="round" />
+      <path d="M15.5 8l2.5 2.5" strokeLinecap="round" />
+      <path d="M18 5.5L20.5 8" strokeLinecap="round" />
     </svg>
   );
 }

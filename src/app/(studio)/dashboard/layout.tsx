@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getStudioSession } from "@/lib/access";
 import { getQuotaStatus } from "@/lib/quotas";
+import { isFeatureLive } from "@/lib/platformFeatures";
 import { prisma } from "@/lib/prisma";
 import { DashboardShell } from "@/components/studio/DashboardShell";
 import { DashboardTopBar } from "@/components/studio/DashboardTopBar";
@@ -18,7 +19,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Calculé ici (layout, partagé par toutes les pages du dashboard) plutôt que dans chaque
   // page, pour que l'alerte à 80% d'utilisation soit visible partout dans le panel, pas
   // seulement sur la Vue d'ensemble.
-  const [quota, unreadClientsCount, currentUser, studio] = await Promise.all([
+  const [quota, unreadClientsCount, currentUser, studio, boothlehLive] = await Promise.all([
     getQuotaStatus(session.user.studioId),
     // Même logique de calcul serveur que le quota ci-dessus (plutôt qu'un fetch client dans
     // la sidebar) — alimente la bulle rouge sur le lien "Clients", visible dès le premier
@@ -36,7 +37,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
       where: { id: session.user.studioId },
       select: { name: true, logoUrl: true, settings: { select: { contactEmail: true } } },
     }),
+    isFeatureLive("boothleh"),
   ]);
+
+  // Lien "BoothLeh" dans la sidebar (voir DashboardSidebar) : visible seulement si le plan du
+  // studio ET la fonctionnalité plateforme (/admin/features, clé "boothleh") sont tous les
+  // deux actifs -- cahier des charges BoothLeh 14.1/14.5. Plan.boothlehEnabled trop récent
+  // pour le Prisma Client généré du sandbox (même limitation que isSocialDefault/
+  // isBoothlehSet, voir schema.prisma) : lu via $queryRaw plutôt que via un `select` typé.
+  const boothlehPlanRows = await prisma.$queryRaw<{ boothlehEnabled: boolean }[]>`
+    SELECT p."boothlehEnabled" FROM "Studio" s JOIN "Plan" p ON p."id" = s."planId"
+    WHERE s."id" = ${session.user.studioId}
+  `;
+  const boothlehAccess = Boolean(boothlehPlanRows[0]?.boothlehEnabled) && boothlehLive;
 
   const profileIncomplete = !studio?.logoUrl || !studio?.settings?.contactEmail;
 
@@ -50,6 +63,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         profileIncomplete={profileIncomplete}
         missingLogo={!studio?.logoUrl}
         missingContactEmail={!studio?.settings?.contactEmail}
+        boothlehAccess={boothlehAccess}
       >
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Barre du haut fixe (18/09/2026, demande d'Adriel) : fil d'Ariane + recherche

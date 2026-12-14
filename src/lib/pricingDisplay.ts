@@ -10,7 +10,11 @@ import type { Plan } from "@prisma/client";
  * /admin/features) — pas question d'afficher publiquement une promesse qu'on ne tient pas
  * encore.
  */
-export function buildPlanFeatureList(plan: Plan, liveFeatures: Set<string>): string[] {
+/// Plan.boothlehEnabled trop récent pour le Prisma Client généré du sandbox (même
+/// limitation que isSocialDefault/isBoothlehSet, voir schema.prisma) -- les appelants le
+/// lisent via $queryRaw et le fusionnent sur l'objet Plan avant d'appeler cette fonction
+/// (voir dashboard/billing/page.tsx), d'où ce type élargi plutôt que Plan tout court.
+export function buildPlanFeatureList(plan: Plan & { boothlehEnabled?: boolean }, liveFeatures: Set<string>): string[] {
   const lines: string[] = [];
 
   lines.push(plan.storageLimitGB ? `${plan.storageLimitGB} Go de stockage` : "Stockage illimité");
@@ -56,6 +60,9 @@ export function buildPlanFeatureList(plan: Plan, liveFeatures: Set<string>): str
   }
   if (plan.bookingReminders && liveFeatures.has("bookingReminders")) {
     lines.push("Relances de réservation");
+  }
+  if (plan.boothlehEnabled && liveFeatures.has("boothleh")) {
+    lines.push("Module BoothLeh (borne de retrouvailles photo)");
   }
 
   return lines;

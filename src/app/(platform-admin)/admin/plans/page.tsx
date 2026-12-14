@@ -28,6 +28,7 @@ interface PlanDTO {
   tipAtBooking: boolean;
   manualBookingApproval: boolean;
   bookingReminders: boolean;
+  boothlehEnabled: boolean;
   isFree: boolean;
   active: boolean;
   sortOrder: number;
@@ -64,6 +65,7 @@ interface PlanFormState {
   tipAtBooking: boolean;
   manualBookingApproval: boolean;
   bookingReminders: boolean;
+  boothlehEnabled: boolean;
   isFree: boolean;
   active: boolean;
   sortOrder: string;
@@ -96,6 +98,7 @@ const EMPTY_FORM: PlanFormState = {
   tipAtBooking: false,
   manualBookingApproval: false,
   bookingReminders: false,
+  boothlehEnabled: false,
   isFree: false,
   active: true,
   sortOrder: "0",
@@ -138,6 +141,7 @@ function planToForm(plan: PlanDTO): PlanFormState {
     tipAtBooking: plan.tipAtBooking,
     manualBookingApproval: plan.manualBookingApproval,
     bookingReminders: plan.bookingReminders,
+    boothlehEnabled: plan.boothlehEnabled,
     isFree: plan.isFree,
     active: plan.active,
     sortOrder: String(plan.sortOrder),
@@ -202,6 +206,7 @@ export default function AdminPlansPage() {
       tipAtBooking: form.tipAtBooking,
       manualBookingApproval: form.manualBookingApproval,
       bookingReminders: form.bookingReminders,
+      boothlehEnabled: form.boothlehEnabled,
       isFree: form.isFree,
       active: form.active,
       sortOrder: parseInt(form.sortOrder, 10) || 0,
@@ -591,6 +596,14 @@ export default function AdminPlansPage() {
                 onChange={(e) => setForm({ ...form, bookingReminders: e.target.checked })}
               />
               {t("admin.plans.checkBookingReminders")}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.boothlehEnabled}
+                onChange={(e) => setForm({ ...form, boothlehEnabled: e.target.checked })}
+              />
+              {t("admin.plans.checkBoothleh")}
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input

@@ -109,6 +109,12 @@ export const PLATFORM_FEATURES: PlatformFeatureDef[] = [
     description: "Envoi automatique de rappels avant un rendez-vous de réservation.",
     defaultEnabled: false,
   },
+  {
+    key: "boothleh",
+    label: "Module BoothLeh (borne de retrouvailles photo)",
+    description: "Lien \"BoothLeh\" dans la sidebar + pages /dashboard/boothleh, pour les studios dont le plan a boothlehEnabled coché (voir /admin/plans). Voir claude/cahier-des-charges-boothleh.md section 14.",
+    defaultEnabled: false,
+  },
 ];
 
 /** true uniquement si la fonctionnalité existe en base ET y est marquée active. */
