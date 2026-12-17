@@ -29,6 +29,18 @@ const { createServer } = require("http");
 const http = require("http");
 const net = require("net");
 const { parse } = require("url");
+const { loadEnvConfig } = require("@next/env");
+
+// Charge .env/.env.production/.env.local EXPLICITEMENT ici, tout de suite, avant de lire
+// la moindre variable d'environnement custom (BOOTHLEH_BACKEND_SOCKET plus bas) — bug réel
+// trouvé le 17/12/2026 : Next.js charge ces fichiers lui-même, mais pas forcément avant que
+// ce script n'ait déjà lu process.env.BOOTHLEH_BACKEND_SOCKET dans une constante figée au
+// chargement du module, ce qui le laissait vide pour toute la durée de vie du process (la
+// valeur de repli http://127.0.0.1:8000 était alors utilisée à la place, silencieusement).
+// loadEnvConfig ne fait rien si une variable est déjà définie, donc appeler ceci ici n'a
+// aucun effet de bord négatif même si Next.js refait le même chargement plus tard.
+loadEnvConfig(__dirname);
+
 const next = require("next");
 
 const dev = process.env.NODE_ENV !== "production";
