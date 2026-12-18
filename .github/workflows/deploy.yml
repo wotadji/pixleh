@@ -149,6 +149,6 @@ jobs:
           # de crash pm2).
           export PORT="${{ secrets.SSH_APP_PORT }}"
           export NODE_ENV=production
-          pm2 start server.js --name pixleh-prod
+          pm2 start server.js --name pixleh-prod -f
           pm2 save
           REMOTE_SCRIPT

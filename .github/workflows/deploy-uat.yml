@@ -114,6 +114,6 @@ jobs:
           npx prisma db push
           export PORT="${{ secrets.SSH_APP_PORT_UAT }}"
           export NODE_ENV=production
-          pm2 start server.js --name pixleh-uat
+          pm2 start server.js --name pixleh-uat -f
           pm2 save
           REMOTE_SCRIPT
