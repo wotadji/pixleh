@@ -72,15 +72,17 @@ jobs:
           # Runner self-hosted (macOS, voir commentaire en tête de fichier) : pas d'apt-get
           # ici. sshpass n'est plus dans le core Homebrew (retiré pour raisons de sécurité,
           # cf. politique du projet) — on utilise le tap tiers habituel.
-          # BoothLeh (app Python/FastAPI séparée, voir claude/boothleh-*) est déployée à
-          # part mais vit pour l'instant dans un sous-dossier "boothleh/" de ce même chemin
-          # serveur — exclu ci-dessous (--exclude="boothleh") pour que le --delete ne
-          # l'efface pas à chaque déploiement pixistudio (trouvé le 13/12/2026 avant que ça
-          # ne cause de dégâts). Note : ce commentaire reste volontairement ICI, avant la
-          # commande, et pas au milieu de sa continuation \ plus bas — un commentaire glissé
-          # entre deux lignes finissant par \ casse la commande en deux instructions
-          # distinctes en bash (le \ d'une ligne de commentaire ne continue pas la ligne
-          # suivante comme pour une ligne de code) : bug réel trouvé et corrigé le 14/12/2026.
+          # BUG CORRIGÉ le 18/12/2026 : --exclude="boothleh" (ajouté le 13/12/2026, voir
+          # historique git) excluait N'IMPORTE QUEL dossier nommé "boothleh" À N'IMPORTE
+          # QUELLE PROFONDEUR (syntaxe rsync non ancrée), pas seulement un éventuel
+          # sous-dossier à la racine du déploiement — ça excluait donc aussi par erreur
+          # src/app/(studio)/dashboard/boothleh/ et son équivalent compilé dans .next/,
+          # provoquant un 500 "Cannot find module .../dashboard/boothleh/page.js" en
+          # production. Cette exclusion n'a de toute façon plus lieu d'être : BoothLeh a
+          # son propre chemin de déploiement séparé (/home/www/boothleh, voir
+          # wotadji/boothleh et claude/boothleh-architecture-agent-central.md) depuis le
+          # 14/12/2026, plus un sous-dossier de pixistudio — retirée entièrement plutôt que
+          # corrigée (rien à exclure plus précisément, le besoin n'existe plus).
           command -v sshpass >/dev/null 2>&1 || brew install hudochenkov/sshpass/sshpass
           sshpass -e rsync -avzr --delete \
             --exclude=".git" \
@@ -91,7 +93,6 @@ jobs:
             --exclude="storage" \
             --exclude="tsconfig.tsbuildinfo" \
             --exclude=".htaccess" \
-            --exclude="boothleh" \
             -e "ssh -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=no" \
             ./ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.SSH_APP_PATH }}"
 
