@@ -56,14 +56,26 @@ const nextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
   },
-  // Le proxy vers le backend BoothLeh (/boothleh/*) n'est PLUS géré ici depuis le
-  // 14/12/2026 : le mécanisme "rewrites" de Next.js ne sait pas relayer une connexion
-  // WebSocket (upgrade HTTP, nécessaire pour l'agent caméra local) ni cibler un socket
-  // Unix (nécessaire en production, voir server.js). Le proxy complet (HTTP + WebSocket,
-  // socket Unix ou host:port selon BOOTHLEH_BACKEND_SOCKET/BOOTHLEH_BACKEND_URL) est
-  // maintenant codé à la main dans server.js, en amont de Next.js. Le frontend du backend
-  // (borne.html, etc.) continue d'utiliser des chemins relatifs, donc rien ne change côté
-  // Python — voir BoothLeh/claude/boothleh-architecture-agent-central.md.
+  // Le proxy vers le backend BoothLeh (/boothleh/*) : EN PRODUCTION, géré à la main dans
+  // server.js (HTTP + WebSocket, socket Unix — voir ce fichier et
+  // BoothLeh/claude/boothleh-architecture-agent-central.md). Mais `npm run dev` lance
+  // `next dev` directement, qui n'exécute PAS server.js du tout — sans un rewrite ici,
+  // /boothleh/* renvoyait un 404 en développement local (régression trouvée le 18/12/2026
+  // en testant la borne en local). Ce rewrite ne couvre donc QUE le développement local
+  // (uniquement du HTTP classique vers BOOTHLEH_BACKEND_URL, pas de WebSocket ni de socket
+  // Unix — suffisant en local où BoothLeh tourne simplement sur le port 8000) ; en
+  // production NODE_ENV=production, donc ce bloc ne s'active jamais et server.js reste
+  // seul responsable.
+  async rewrites() {
+    if (process.env.NODE_ENV === "production") return [];
+    const boothlehBackendUrl = process.env.BOOTHLEH_BACKEND_URL || "http://localhost:8000";
+    return [
+      {
+        source: "/boothleh/:path*",
+        destination: `${boothlehBackendUrl}/:path*`,
+      },
+    ];
+  },
   // Le stockage se fait sur un serveur de fichiers distant (SFTP), servi via
   // l'API interne /api/files/[...path], donc pas besoin de domaines d'images externes
   // sauf si vous exposez le serveur de fichiers directement en HTTP (voir README).
