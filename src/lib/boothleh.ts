@@ -400,14 +400,24 @@ export async function createBoothlehProject(
     const { collectionId, created } = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${gallery.id}))`;
 
-      const existingCollectionId = await (async () => {
+      // Changement 28/12/2026 (demande explicite Adriel, suite au test vidéo) : on
+      // autorise maintenant PLUSIEURS sessions BoothLeh successives sur une même galerie
+      // (ex: "archiver" une session terminée puis en démarrer une autre plus tard) — la
+      // règle n'est donc plus "cette galerie a déjà un set BoothLeh, point final", mais
+      // "cette galerie a déjà une SECTION portant EXACTEMENT ce nom". On vérifie contre
+      // TOUTES les sections de la galerie (pas seulement isBoothlehSet = true) : une section
+      // archivée (voir archiveBoothlehProject — ne supprime rien, retire juste l'étiquette
+      // BoothLeh) garde son titre et doit donc, elle aussi, bloquer un nom identique — sinon
+      // on se retrouve avec deux sections "BoothLeh" visuellement indiscernables, exactement
+      // ce qu'Adriel a signalé. Un nom différent passe toujours sans problème.
+      const duplicateTitleId = await (async () => {
         const rows = await tx.$queryRaw<{ id: string }[]>`
-          SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "isBoothlehSet" = true LIMIT 1
+          SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "title" = ${projectTitle} LIMIT 1
         `;
         return rows[0]?.id ?? null;
       })();
-      if (existingCollectionId) {
-        throw new BoothlehProjectConflictError("Cette galerie a déjà un projet BoothLeh");
+      if (duplicateTitleId) {
+        throw new BoothlehProjectConflictError("Un projet BoothLeh avec ce nom existe déjà dans cette galerie — choisissez un nom différent");
       }
 
       const lastPosition = await tx.collection.findFirst({

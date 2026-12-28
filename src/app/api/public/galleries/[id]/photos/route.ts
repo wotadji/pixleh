@@ -93,7 +93,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     // set manque (galerie créée avant ce chantier) on n'échoue pas l'upload pour autant — la
     // photo est simplement non classée (collectionId: null), comme avant cette fonctionnalité.
     const boothlehSetRows = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "isBoothlehSet" = true LIMIT 1
+      -- 28/12/2026 : plusieurs sessions BoothLeh peuvent désormais coexister sur une\n      -- même galerie (voir createBoothlehProject) — "position" DESC fait gagner la plus\n      -- récente, celle qu'on veut comme session "active" pour l'attribution des photos.\n      SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "isBoothlehSet" = true ORDER BY "position" DESC LIMIT 1
     `;
     const boothlehCollectionId = boothlehSetRows[0]?.id ?? null;
 
@@ -152,7 +152,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     // isBoothlehSet trop récent pour le Prisma Client généré du sandbox, voir le commentaire
     // sur ce champ dans schema.prisma — même workaround $queryRaw que le reste de ce fichier.
     const boothlehSetRows = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "isBoothlehSet" = true LIMIT 1
+      -- 28/12/2026 : plusieurs sessions BoothLeh peuvent désormais coexister sur une\n      -- même galerie (voir createBoothlehProject) — "position" DESC fait gagner la plus\n      -- récente, celle qu'on veut comme session "active" pour l'attribution des photos.\n      SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "isBoothlehSet" = true ORDER BY "position" DESC LIMIT 1
     `;
     const collectionId = boothlehSetRows[0]?.id ?? null;
     if (!collectionId) {

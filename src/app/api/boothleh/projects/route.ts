@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStudioSession, handleApiError } from "@/lib/access";
 import { createBoothlehProject, listBoothlehProjects, requireBoothlehAccess } from "@/lib/boothleh";
@@ -50,6 +51,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
     }
     const result = await createBoothlehProject(session.user.studioId, parsed.data);
+    // Bug signalé par Adriel (28/12/2026) : la liste /dashboard/boothleh (Server Component,
+    // voir listBoothlehProjects) ne montrait pas le projet qui venait d'être créé tant qu'un
+    // rechargement manuel du navigateur n'était pas fait. router.refresh() côté client
+    // (NewBoothlehProjectForm.tsx) ne suffisait pas de façon fiable : il revalide la page
+    // COURANTE (/dashboard/boothleh/new), pas la page de destination vers laquelle on
+    // navigue juste après avec router.push(). revalidatePath, lui, invalide explicitement
+    // le cache serveur de "/dashboard/boothleh" elle-même : le prochain rendu (quel que
+    // soit le timing du push côté client) revoit forcément les données à jour.
+    revalidatePath("/dashboard/boothleh");
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
     return handleApiError(e);
