@@ -66,12 +66,23 @@ export default async function BoothlehProjectsPage() {
     <div>
       <div className="flex items-center justify-between">
         <h1 className="font-serif text-2xl font-semibold text-gray-900">Mes projets BoothLeh</h1>
-        <Link
-          href="/dashboard/boothleh/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          + Nouveau projet
-        </Link>
+        <div className="flex items-center gap-2">
+          {/* Réglages globaux (compte Pixleh + pairing agent caméra), demandé par Adriel le
+              28/12/2026 pour rester dans l'écosystème Pixleh — voir
+              /dashboard/boothleh/reglages. */}
+          <Link
+            href="/dashboard/boothleh/reglages"
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            ⚙️ Réglages
+          </Link>
+          <Link
+            href="/dashboard/boothleh/new"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            + Nouveau projet
+          </Link>
+        </div>
       </div>
       <p className="mt-1 text-sm text-gray-500">
         Chaque projet correspond à un set « BoothLeh » dans une de vos galeries — c'est lui qui
