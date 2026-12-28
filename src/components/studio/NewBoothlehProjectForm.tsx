@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 
 interface ClientOption {
@@ -27,7 +26,6 @@ type Tab = "existing" | "new";
  * champs que /dashboard/galleries/new : Titre, Client, Catégorie/tag).
  */
 export function NewBoothlehProjectForm({ existingTags = [] }: { existingTags?: string[] }) {
-  const router = useRouter();
   const [tab, setTab] = useState<Tab>("existing");
   const [projectName, setProjectName] = useState("");
   const [loading, setLoading] = useState(false);
@@ -154,13 +152,17 @@ export function NewBoothlehProjectForm({ existingTags = [] }: { existingTags?: s
       setError(typeof data?.error === "string" ? data.error : "Impossible de créer ce projet.");
       return;
     }
-    // 28/12/2026 (bug signalé par Adriel) : la galerie/le projet venait bien d'être
-    // créé(e) côté serveur, mais /dashboard/boothleh (Server Component) restait affiché
-    // avec son ancien contenu mis en cache tant qu'un rechargement manuel n'invalidait pas
-    // ce cache côté routeur — router.push() seul ne le fait pas. router.refresh() force
-    // Next.js à redemander les données serveur de la page de destination.
-    router.refresh();
-    router.push("/dashboard/boothleh");
+    // 28/12/2026 (bug signalé par Adriel, toujours présent après un premier essai avec
+    // router.refresh()+router.push() ET un revalidatePath côté serveur) : le vrai coupable
+    // est le ROUTER CACHE CLIENT de Next.js (distinct du cache serveur que revalidatePath
+    // invalide) — /dashboard/boothleh avait déjà été visité juste avant (clic sur
+    // "+ Nouveau projet" pour arriver ici), donc le navigateur en garde une copie en
+    // mémoire ; router.refresh() ne revalide que la page COURANTE (/new), jamais la
+    // destination, et router.push() réutilise donc cette copie périmée sans repasser par
+    // le serveur, quoi que revalidatePath ait invalidé côté serveur entre-temps. Seule une
+    // vraie navigation complète du navigateur (pas le routeur client de Next) vide ce
+    // cache à coup sûr.
+    window.location.href = "/dashboard/boothleh";
   }
 
   return (
