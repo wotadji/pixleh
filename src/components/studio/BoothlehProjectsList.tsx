@@ -618,7 +618,16 @@ export function BoothlehProjectsList({ initialProjects }: { initialProjects: Boo
                       <ProjectPlaceholder title={p.galleryTitle} className="text-sm" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-gray-900">{p.projectName}</p>
+                      <p className="truncate font-medium text-gray-900">
+                        {p.projectName}
+                        {/* Nom de la galerie à côté du nom du projet (demandé par Adriel le
+                            28/12/2026, UX) : plusieurs projets peuvent désormais partager le
+                            même nom entre galeries différentes (sessions BoothLeh nommées par
+                            galerie), donc le nom seul ne suffit plus à identifier un projet en
+                            un coup d'œil dans la vue liste — déjà présent en vue grille/compacte
+                            ("Galerie : {galleryTitle}" juste en dessous), manquant seulement ici. */}
+                        <span className="ml-1.5 font-normal text-gray-400">· {p.galleryTitle}</span>
+                      </p>
                       <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-gray-500">
                         <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotColor(p.hasEvent)}`} />
                         {statusLabel(p.hasEvent)} · {p.photoCount} photo{p.photoCount > 1 ? "s" : ""} · {formatDate(p.createdAt)}
