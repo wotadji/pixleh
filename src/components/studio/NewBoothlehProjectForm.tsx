@@ -154,6 +154,12 @@ export function NewBoothlehProjectForm({ existingTags = [] }: { existingTags?: s
       setError(typeof data?.error === "string" ? data.error : "Impossible de créer ce projet.");
       return;
     }
+    // 28/12/2026 (bug signalé par Adriel) : la galerie/le projet venait bien d'être
+    // créé(e) côté serveur, mais /dashboard/boothleh (Server Component) restait affiché
+    // avec son ancien contenu mis en cache tant qu'un rechargement manuel n'invalidait pas
+    // ce cache côté routeur — router.push() seul ne le fait pas. router.refresh() force
+    // Next.js à redemander les données serveur de la page de destination.
+    router.refresh();
     router.push("/dashboard/boothleh");
   }
 

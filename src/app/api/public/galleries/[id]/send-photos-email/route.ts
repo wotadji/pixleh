@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { File } from "node:buffer";
 import { prisma } from "@/lib/prisma";
 import { requireApiKey } from "@/lib/apiKeyAuth";
 import { AccessError, handleApiError } from "@/lib/access";

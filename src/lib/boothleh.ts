@@ -419,6 +419,20 @@ export async function createBoothlehProject(
   const title = input.title?.trim();
   if (!title) throw new AccessError("Le titre de la galerie est requis", 400);
 
+  // Demande Adriel (28/12/2026) : éviter de créer deux galeries BoothLeh avec EXACTEMENT
+  // le même titre dans ce studio (typiquement : double soumission du formulaire, par ex.
+  // parce que la liste ne s'était pas rafraîchie après la première création — voir le
+  // correctif router.refresh() dans NewBoothlehProjectForm). Un titre différent passe sans
+  // problème ; ceci ne touche QUE la création BoothLeh — la création de galerie "normale"
+  // (hors BoothLeh) autorise toujours des titres en double, comportement existant conservé.
+  const duplicateTitle = await prisma.gallery.findFirst({
+    where: { studioId, title },
+    select: { id: true },
+  });
+  if (duplicateTitle) {
+    throw new BoothlehProjectConflictError("Une galerie avec ce nom existe déjà");
+  }
+
   await assertGalleryQuota(studioId);
 
   let slug = slugify(title);
