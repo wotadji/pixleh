@@ -386,19 +386,41 @@ export async function createBoothlehProject(
     const gallery = await prisma.gallery.findFirst({ where: { id: input.galleryId, studioId } });
     if (!gallery) throw new AccessError("Galerie introuvable", 404);
 
-    const existingCollectionId = await findBoothlehCollectionId(gallery.id);
-    if (existingCollectionId) {
-      throw new BoothlehProjectConflictError("Cette galerie a déjà un projet BoothLeh");
-    }
+    // Correctif 28/12/2026 (bug constaté en vidéo par Adriel : plusieurs sets "BoothLeh"
+    // créés sur UNE SEULE galerie). La vérification ci-dessous (findBoothlehCollectionId)
+    // existait déjà mais souffrait d'une course (TOCTOU) : vérification puis insertion en
+    // deux requêtes séparées, sans rien pour empêcher deux requêtes HTTP presque
+    // simultanées (ex: double clic/double soumission, exactement ce que provoquait le bug
+    // de rafraîchissement corrigé juste au-dessus dans ce commit) de passer la vérification
+    // toutes les deux avant qu'aucune des deux insertions n'ait eu lieu. Un verrou
+    // consultatif Postgres (pg_advisory_xact_lock), tenu pour la durée de la transaction et
+    // dérivé de l'id de la galerie, sérialise ces requêtes concurrentes : la seconde attend
+    // que la première ait fini (et vu son INSERT), donc revoit bien l'état à jour au moment
+    // de sa propre vérification.
+    const { collectionId, created } = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${gallery.id}))`;
 
-    const lastPosition = await prisma.collection.findFirst({
-      where: { galleryId: gallery.id },
-      orderBy: { position: "desc" },
-      select: { position: true },
+      const existingCollectionId = await (async () => {
+        const rows = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "Collection" WHERE "galleryId" = ${gallery.id} AND "isBoothlehSet" = true LIMIT 1
+        `;
+        return rows[0]?.id ?? null;
+      })();
+      if (existingCollectionId) {
+        throw new BoothlehProjectConflictError("Cette galerie a déjà un projet BoothLeh");
+      }
+
+      const lastPosition = await tx.collection.findFirst({
+        where: { galleryId: gallery.id },
+        orderBy: { position: "desc" },
+        select: { position: true },
+      });
+      const newCollectionId = randomUUID();
+      await tx.$executeRaw`INSERT INTO "Collection" ("id", "galleryId", "title", "position", "visibility", "isPortfolioDefault", "isSocialDefault", "isBoothlehSet")
+        VALUES (${newCollectionId}, ${gallery.id}, ${projectTitle}, ${(lastPosition?.position ?? -1) + 1}, ARRAY['CLIENT']::"SetVisibility"[], false, false, true)`;
+
+      return { collectionId: newCollectionId, created: true };
     });
-    const collectionId = randomUUID();
-    await prisma.$executeRaw`INSERT INTO "Collection" ("id", "galleryId", "title", "position", "visibility", "isPortfolioDefault", "isSocialDefault", "isBoothlehSet")
-      VALUES (${collectionId}, ${gallery.id}, ${projectTitle}, ${(lastPosition?.position ?? -1) + 1}, ARRAY['CLIENT']::"SetVisibility"[], false, false, true)`;
 
     if (input.coverPhotoId) {
       // Vérifie l'appartenance avant d'écrire : coverPhotoId vient du formulaire, jamais
@@ -412,7 +434,7 @@ export async function createBoothlehProject(
       }
     }
 
-    return { galleryId: gallery.id, collectionId, created: true };
+    return { galleryId: gallery.id, collectionId, created };
   }
 
   // --- Nouvelle galerie ---------------------------------------------------------------
