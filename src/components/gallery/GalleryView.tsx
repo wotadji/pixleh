@@ -1747,7 +1747,7 @@ function GalleryCover({
       // à l'autre sans perdre la lisibilité du style par défaut.
       return (
         <div
-          className="flex h-[70vh] max-h-[620px] min-h-[440px] w-full flex-col md:h-[100dvh] md:flex-row-reverse"
+          className="flex h-[100dvh] w-full flex-col md:flex-row-reverse"
           style={{ backgroundColor: palette.bg }}
         >
           <div
@@ -1795,7 +1795,7 @@ function GalleryCover({
               </button>
             </div>
           </div>
-          <div className="relative h-64 w-full bg-neutral-200 bg-cover bg-center md:h-full md:flex-1" style={bg}>
+          <div className="relative w-full flex-1 bg-neutral-200 bg-cover bg-center" style={bg}>
             {!loaded && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <Spinner className="text-gray-400" />
@@ -1897,7 +1897,7 @@ function GalleryCover({
       // pleine à droite, séparés par un simple trait — aucun assombrissement de la photo.
       return (
         <div
-          className="flex h-[70vh] max-h-[620px] min-h-[440px] w-full flex-col md:h-[100dvh] md:flex-row"
+          className="flex h-[100dvh] w-full flex-col md:flex-row"
           style={{ backgroundColor: palette.bg }}
         >
           <div
@@ -1945,7 +1945,7 @@ function GalleryCover({
               </button>
             </div>
           </div>
-          <div className="relative h-64 w-full bg-neutral-200 bg-cover bg-center md:h-full md:flex-1" style={bg}>
+          <div className="relative w-full flex-1 bg-neutral-200 bg-cover bg-center" style={bg}>
             {!loaded && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <Spinner className="text-gray-400" />
