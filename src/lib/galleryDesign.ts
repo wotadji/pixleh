@@ -13,7 +13,8 @@ export type CoverStyle =
   | "divider"
   | "outline"
   | "minimal"
-  | "editorial";
+  | "editorial"
+  | "logoOnly";
 
 export type FontKey = "sans" | "serif" | "modern" | "timeless" | "bold" | "subtle";
 
@@ -224,6 +225,7 @@ export const COVER_STYLES: { key: CoverStyle; labelKey: string }[] = [
   { key: "outline", labelKey: "design.cover.outline" },
   { key: "minimal", labelKey: "design.cover.minimal" },
   { key: "editorial", labelKey: "design.cover.editorial" },
+  { key: "logoOnly", labelKey: "design.cover.logoOnly" },
 ];
 
 export const FONTS: { key: FontKey; labelKey: string; stack: string; className: string }[] = [

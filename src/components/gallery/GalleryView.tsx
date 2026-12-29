@@ -673,300 +673,173 @@ export function GalleryView({
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-              {/* Sélecteur de langue (02/08/2026, demande d'Adriel : "dans gallery mettre la
-                  possibilité de changer de langue") — réutilise le composant du site marketing. */}
-              <MarketingLanguageSwitcher />
-              <span className="hidden h-4 w-px opacity-20 sm:inline" style={{ backgroundColor: palette.text }} />
-              {/* Bascule Photos / Vidéo / Collections — Vidéo n'apparaît que si la galerie a
-                  au moins une vidéo (voir `videos` prop), Collections uniquement en mode
-                  client connecté (`enableClientCollections`, jamais invité/portfolio public) —
-                  toujours visible (mobile compris) car c'est de la navigation, pas une action
-                  secondaire. */}
-              {(videos.length > 0 || enableClientCollections) && (
-                <div className="flex items-center gap-1 rounded-full bg-black/5 p-0.5 text-[11px] font-semibold uppercase tracking-wide">
-                  {/* Sur mobile, icônes seules (place limitée à côté de la langue/menu) ;
-                      à partir de sm, texte "Photos"/"Vidéo"/"Collections" comme avant (demande
-                      d'Adriel, 11/08/2026 : "en mode mobile changer photo / video par des
-                      icones"). */}
-                  <button
-                    onClick={() => setMainView("photos")}
-                    aria-label="Photos"
-                    className="flex items-center rounded-full px-2 py-1 transition-colors sm:px-2.5"
-                    style={{
-                      opacity: mainView === "photos" ? 1 : 0.6,
-                      backgroundColor: mainView === "photos" ? palette.bg : "transparent",
-                    }}
+            <div className="relative shrink-0">
+              {/* 29/12/2026, demande d'Adriel : "je veux uniquement le logo du photographe
+                  et le titre de la galerie" sur la barre visible — tout le reste (langue,
+                  Photos/Vidéo/Collections, Print Store, Favoris, Télécharger, Partager,
+                  Diaporama, Remarques) est désormais regroupé derrière ce menu "...", sur
+                  toutes les tailles d'écran (avant : icônes à part à partir de sm, menu "..."
+                  réservé au mobile). */}
+              <IconButton
+                label="Menu"
+                onClick={() => setActionsMenuOpen((v) => !v)}
+                active={actionsMenuOpen}
+              >
+                <IconMore />
+              </IconButton>
+              {actionsMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setActionsMenuOpen(false)} />
+                  <div
+                    className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border py-1 shadow-lg"
+                    style={{ backgroundColor: palette.bg, borderColor: `${palette.accent}33` }}
                   >
-                    <IconImageTab className="sm:hidden" />
-                    <span className="hidden sm:inline">Photos</span>
-                  </button>
-                  {videos.length > 0 && (
-                    <button
-                      onClick={() => setMainView("video")}
-                      aria-label="Vidéo"
-                      className="flex items-center rounded-full px-2 py-1 transition-colors sm:px-2.5"
-                      style={{
-                        opacity: mainView === "video" ? 1 : 0.6,
-                        backgroundColor: mainView === "video" ? palette.bg : "transparent",
-                      }}
-                    >
-                      <IconVideoTab className="sm:hidden" />
-                      <span className="hidden sm:inline">Vidéo</span>
-                    </button>
-                  )}
-                  {enableClientCollections && (
-                    <button
-                      onClick={() => {
-                        setMainView("collections");
-                        closeCollectionDetail();
-                      }}
-                      aria-label={t("gallery.collections.tab")}
-                      className="flex items-center rounded-full px-2 py-1 transition-colors sm:px-2.5"
-                      style={{
-                        opacity: mainView === "collections" ? 1 : 0.6,
-                        backgroundColor: mainView === "collections" ? palette.bg : "transparent",
-                      }}
-                    >
-                      <IconCollectionTab className="sm:hidden" />
-                      <span className="hidden sm:inline">{t("gallery.collections.tab")}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-              {(videos.length > 0 || enableClientCollections) && (
-                <span className="hidden h-4 w-px opacity-20 sm:inline" style={{ backgroundColor: palette.text }} />
-              )}
-
-              {/* Desktop (à partir de sm) : toutes les actions affichées en icônes sur la
-                  même ligne, comportement historique inchangé. */}
-              <div className="hidden items-center gap-1.5 sm:flex sm:gap-3">
-                {mainView === "photos" && (
-                  <>
-                    {allowPrintStore && (
+                    {/* Sélecteur de langue (02/08/2026, demande d'Adriel : "dans gallery
+                        mettre la possibilité de changer de langue") — réutilise le composant
+                        du site marketing. */}
+                    <div className="border-b px-4 py-2" style={{ borderColor: `${palette.accent}1a` }}>
+                      <MarketingLanguageSwitcher />
+                    </div>
+                    {/* Bascule Photos / Vidéo / Collections — Vidéo n'apparaît que si la
+                        galerie a au moins une vidéo (voir `videos` prop), Collections
+                        uniquement en mode client connecté (`enableClientCollections`). */}
+                    {(videos.length > 0 || enableClientCollections) && (
                       <>
-                        <Link
-                          href={`/g/${gallery.slug}/store`}
-                          className="text-xs uppercase tracking-wide opacity-70 hover:opacity-100"
-                        >
-                          Print Store
-                        </Link>
-                        <span className="h-4 w-px opacity-20" style={{ backgroundColor: palette.text }} />
-                        {/* Demande d'Adriel (01/08/2026) : "quand on clique sur imprimante, il faut un
-                            target avec une page" — ouvre désormais une page dédiée (voir
-                            /g/[gallerySlug]/print-selection/page.tsx) dans un nouvel onglet plutôt que
-                            la modale PrintSelectionPanel (supprimée), qui superposait l'écran de
-                            commande à la galerie. */}
-                        <Link
-                          href={`/g/${gallery.slug}/print-selection`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Sélection impression"
-                          aria-label="Sélection impression"
-                          className="relative flex h-8 w-8 items-center justify-center rounded-full opacity-70 transition-colors hover:bg-black/5 hover:opacity-100"
-                        >
-                          <IconPrinter />
-                          {printSelection.size > 0 && (
-                            <span
-                              className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white"
-                              style={{ backgroundColor: palette.accent }}
-                            >
-                              {printSelection.size}
-                            </span>
-                          )}
-                        </Link>
+                        <MenuRow
+                          icon={<IconImageTab />}
+                          label="Photos"
+                          active={mainView === "photos"}
+                          onClick={() => {
+                            setMainView("photos");
+                            setActionsMenuOpen(false);
+                          }}
+                        />
+                        {videos.length > 0 && (
+                          <MenuRow
+                            icon={<IconVideoTab />}
+                            label="Vidéo"
+                            active={mainView === "video"}
+                            onClick={() => {
+                              setMainView("video");
+                              setActionsMenuOpen(false);
+                            }}
+                          />
+                        )}
+                        {enableClientCollections && (
+                          <MenuRow
+                            icon={<IconCollectionTab />}
+                            label={t("gallery.collections.tab")}
+                            active={mainView === "collections"}
+                            onClick={() => {
+                              setMainView("collections");
+                              closeCollectionDetail();
+                              setActionsMenuOpen(false);
+                            }}
+                          />
+                        )}
                       </>
                     )}
-                    {gallery.allowFavorites && (
-                      // Icône + libellé visible ("Favoris", pas juste une bulle icône) — retour
-                      // d'Adriel le 13/09/2026 : aligner sur PicStudio (captures de leur panel
-                      // Réglages/aperçu à l'appui), qui affiche le texte à côté de l'icône plutôt
-                      // que de le cacher derrière un simple `title` au survol.
-                      <IconButton
-                        label={favoritesOnly ? "Toutes les photos" : "Favoris"}
-                        onClick={() => setFavoritesOnly((v) => !v)}
-                        active={favoritesOnly}
-                        showLabel
-                        variant="plain"
-                      >
-                        <IconHeart filled={favoritesOnly} />
-                      </IconButton>
-                    )}
-                    {gallery.allowDownload && (
-                      <IconButton label="Télécharger" onClick={() => setDownloadPanelOpen(true)}>
-                        <IconDownload />
-                      </IconButton>
-                    )}
-                    {enableClientCollections && (
-                      <IconButton
-                        label={selectMode ? t("gallery.collections.selectModeExit") : t("gallery.collections.selectModeEnter")}
-                        onClick={() => {
-                          setSelectMode((v) => !v);
-                          setSelectedPhotoIds(new Set());
-                        }}
-                        active={selectMode}
-                      >
-                        <IconSelectMode />
-                      </IconButton>
-                    )}
-                  </>
-                )}
-                {/* Pastille bordée icône+texte "PARTAGER" (comme "Voir la galerie") plutôt
-                    qu'une bulle icône seule — même retour PicStudio que pour Favoris. */}
-                <IconButton label="Partager" onClick={() => openShare()} showLabel accentColor={palette.accent}>
-                  <IconShare />
-                </IconButton>
-                {mainView === "photos" && photos.length > 0 && (
-                  <IconButton label="Diaporama" onClick={() => setLightboxIndex(0)}>
-                    <IconPlay />
-                  </IconButton>
-                )}
-                {mainView === "photos" && allowRemarks && (
-                  <IconButton
-                    label={remarksOnly ? "Toutes les photos" : "Mes remarques"}
-                    onClick={() => setRemarksOnly((v) => !v)}
-                    active={remarksOnly}
-                  >
-                    <IconRemark />
-                  </IconButton>
-                )}
-              </div>
-
-              {/* Mobile : les mêmes actions regroupées derrière un bouton "..." plutôt
-                  qu'étalées en icônes, pour ne jamais déborder de l'écran. */}
-              <div className="relative sm:hidden">
-                <IconButton
-                  label="Plus d'actions"
-                  onClick={() => setActionsMenuOpen((v) => !v)}
-                  active={actionsMenuOpen}
-                >
-                  <IconMore />
-                </IconButton>
-                {actionsMenuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-30" onClick={() => setActionsMenuOpen(false)} />
-                    <div
-                      className="absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border py-1 shadow-lg"
-                      style={{ backgroundColor: palette.bg, borderColor: `${palette.accent}33` }}
-                    >
-                      {mainView === "photos" && allowPrintStore && (
-                        <MenuRow
-                          icon={<IconPrinter />}
-                          label="Sélection impression"
-                          href={`/g/${gallery.slug}/print-selection`}
-                          target="_blank"
-                          badge={printSelection.size}
-                          onClick={() => setActionsMenuOpen(false)}
-                        />
-                      )}
-                      {mainView === "photos" && gallery.allowFavorites && (
-                        <MenuRow
-                          icon={<IconHeart filled={favoritesOnly} />}
-                          label={favoritesOnly ? "Toutes les photos" : "Mes favoris"}
-                          active={favoritesOnly}
-                          onClick={() => {
-                            setFavoritesOnly((v) => !v);
-                            setActionsMenuOpen(false);
-                          }}
-                        />
-                      )}
-                      {mainView === "photos" && gallery.allowDownload && (
-                        <MenuRow
-                          icon={<IconDownload />}
-                          label="Télécharger"
-                          onClick={() => {
-                            setDownloadPanelOpen(true);
-                            setActionsMenuOpen(false);
-                          }}
-                        />
-                      )}
-                      {mainView === "photos" && enableClientCollections && (
-                        <MenuRow
-                          icon={<IconSelectMode />}
-                          label={selectMode ? t("gallery.collections.selectModeExit") : t("gallery.collections.selectModeEnter")}
-                          active={selectMode}
-                          onClick={() => {
-                            setSelectMode((v) => !v);
-                            setSelectedPhotoIds(new Set());
-                            setActionsMenuOpen(false);
-                          }}
-                        />
-                      )}
+                    {mainView === "photos" && allowPrintStore && (
                       <MenuRow
-                        icon={<IconShare />}
-                        label="Partager"
+                        icon={<IconPrinter />}
+                        label="Sélection impression"
+                        href={`/g/${gallery.slug}/print-selection`}
+                        target="_blank"
+                        badge={printSelection.size}
+                        onClick={() => setActionsMenuOpen(false)}
+                      />
+                    )}
+                    {mainView === "photos" && gallery.allowFavorites && (
+                      <MenuRow
+                        icon={<IconHeart filled={favoritesOnly} />}
+                        label={favoritesOnly ? "Toutes les photos" : "Mes favoris"}
+                        active={favoritesOnly}
                         onClick={() => {
-                          openShare();
+                          setFavoritesOnly((v) => !v);
                           setActionsMenuOpen(false);
                         }}
                       />
-                      {mainView === "photos" && photos.length > 0 && (
-                        <MenuRow
-                          icon={<IconPlay />}
-                          label="Diaporama"
-                          onClick={() => {
-                            setLightboxIndex(0);
-                            setActionsMenuOpen(false);
-                          }}
-                        />
-                      )}
-                      {mainView === "photos" && allowRemarks && (
-                        <MenuRow
-                          icon={<IconRemark />}
-                          label={remarksOnly ? "Toutes les photos" : "Mes remarques"}
-                          active={remarksOnly}
-                          onClick={() => {
-                            setRemarksOnly((v) => !v);
-                            setActionsMenuOpen(false);
-                          }}
-                        />
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+                    )}
+                    {mainView === "photos" && gallery.allowDownload && (
+                      <MenuRow
+                        icon={<IconDownload />}
+                        label="Télécharger"
+                        onClick={() => {
+                          setDownloadPanelOpen(true);
+                          setActionsMenuOpen(false);
+                        }}
+                      />
+                    )}
+                    {mainView === "photos" && enableClientCollections && (
+                      <MenuRow
+                        icon={<IconSelectMode />}
+                        label={selectMode ? t("gallery.collections.selectModeExit") : t("gallery.collections.selectModeEnter")}
+                        active={selectMode}
+                        onClick={() => {
+                          setSelectMode((v) => !v);
+                          setSelectedPhotoIds(new Set());
+                          setActionsMenuOpen(false);
+                        }}
+                      />
+                    )}
+                    {/* Pastille bordée icône+texte "PARTAGER" (comme "Voir la galerie") plutôt
+                        qu'une bulle icône seule — même retour PicStudio que pour Favoris. */}
+                    <MenuRow
+                      icon={<IconShare />}
+                      label="Partager"
+                      onClick={() => {
+                        openShare();
+                        setActionsMenuOpen(false);
+                      }}
+                    />
+                    {mainView === "photos" && photos.length > 0 && (
+                      <MenuRow
+                        icon={<IconPlay />}
+                        label="Diaporama"
+                        onClick={() => {
+                          setLightboxIndex(0);
+                          setActionsMenuOpen(false);
+                        }}
+                      />
+                    )}
+                    {mainView === "photos" && allowRemarks && (
+                      <MenuRow
+                        icon={<IconRemark />}
+                        label={remarksOnly ? "Toutes les photos" : "Mes remarques"}
+                        active={remarksOnly}
+                        onClick={() => {
+                          setRemarksOnly((v) => !v);
+                          setActionsMenuOpen(false);
+                        }}
+                      />
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Filtre par set : masqué si la galerie n'a aucun set ou si on est en vue Vidéo.
-              Sur mobile, une liste déroulante (select) plutôt que des pastilles — demande
-              d'Adriel (11/08/2026) après le passage en flex-wrap : plus compact qu'une rangée
-              de pastilles qui peut s'étaler sur plusieurs lignes avec beaucoup de sets. À
-              partir de sm, pastilles côte à côte (flex-wrap) inchangées, plus agréables à
-              parcourir en un coup d'œil sur un écran plus large. */}
+          {/* Filtre par set : une seule ligne, sur toutes les tailles d'écran, avec défilement
+              horizontal si ça ne tient pas plutôt qu'un retour à la ligne — demande d'Adriel
+              29/12/2026 : "que tout ça soit sur une seule ligne, un peu comme pour la
+              concurrence" (captures à l'appui). Avant : liste déroulante <select> sur mobile,
+              pastilles en flex-wrap (pouvant passer sur plusieurs lignes) à partir de sm. */}
           {mainView === "photos" && collections.length > 0 && (
-            <>
-              <div className="mt-2 sm:hidden">
-                <select
-                  value={activeSetId ?? ""}
-                  onChange={(e) => setActiveSetId(e.target.value || null)}
-                  className="w-full rounded-lg border px-3 py-2 text-xs uppercase tracking-wide"
-                  style={{ borderColor: `${palette.accent}40`, backgroundColor: palette.bg, color: palette.text }}
-                >
-                  <option value="">Toutes les photos</option>
-                  {collections.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="mt-2 hidden flex-wrap items-center gap-2 sm:flex">
+            <div className="-mx-4 mt-2 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+              <SetPill
+                label="Toutes les photos"
+                active={activeSetId === null}
+                onClick={() => setActiveSetId(null)}
+              />
+              {collections.map((c) => (
                 <SetPill
-                  label="Toutes les photos"
-                  active={activeSetId === null}
-                  onClick={() => setActiveSetId(null)}
+                  key={c.id}
+                  label={c.title}
+                  active={activeSetId === c.id}
+                  onClick={() => setActiveSetId(c.id)}
                 />
-                {collections.map((c) => (
-                  <SetPill
-                    key={c.id}
-                    label={c.title}
-                    active={activeSetId === c.id}
-                    onClick={() => setActiveSetId(c.id)}
-                  />
-                ))}
-              </div>
-            </>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -1706,6 +1579,9 @@ function GalleryCover({
         </div>
       );
     case "outline":
+      // Bordure fine encadrant TOUTE la couverture (pas juste une boîte autour du titre),
+      // logo/titre/date/lien centrés à l'intérieur du cadre — comme Meghan and Desmond /
+      // Thunderous Fury Concert / Thyme & Bloom Menu (captures Adriel 29/12/2026).
       return (
         <div className="relative h-[100dvh] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
           {!loaded && (
@@ -1714,16 +1590,47 @@ function GalleryCover({
             </div>
           )}
           <div className="absolute inset-0 bg-black/30" />
-          {studioBadge}
-          <div className="absolute inset-10 flex items-center justify-center border border-white/80 sm:inset-16">
-            <h1 className={`px-4 text-center text-2xl text-white sm:text-3xl ${font.className}`} style={{ fontFamily: font.stack }}>
+          <div className="absolute inset-4 border border-white/70 sm:inset-8" />
+          <div className="absolute inset-4 flex flex-col items-center justify-center gap-4 px-6 text-center sm:inset-8">
+            {studioName && (
+              <Link
+                href={studioSlug ? `/s/${studioSlug}` : "#"}
+                className="mb-2 flex flex-col items-center gap-2 transition-opacity hover:opacity-85"
+              >
+                <StudioAvatar name={studioName} logoUrl={studioLogoUrl} />
+                <span
+                  className="text-[11px] uppercase tracking-[0.2em] text-white"
+                  style={{ textShadow: "0 1px 6px rgba(0,0,0,0.55)" }}
+                >
+                  {studioName}
+                </span>
+              </Link>
+            )}
+            <h1 className={`text-2xl text-white sm:text-3xl ${font.className}`} style={{ fontFamily: font.stack }}>
               {renderTitle()}
             </h1>
+            {eventDate && (
+              <p className="text-xs uppercase tracking-[0.15em] text-white/80">
+                {new Date(eventDate).toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </p>
+            )}
+            <button
+              onClick={onViewGallery}
+              className="mt-2 text-xs uppercase tracking-widest text-white underline underline-offset-4 transition-opacity hover:opacity-70"
+            >
+              Voir la galerie
+            </button>
           </div>
-          <div className="absolute bottom-6 right-6">{viewGalleryBtn}</div>
         </div>
       );
     case "center":
+      // Bouton juste sous le titre (plutôt que dans le coin), date ajoutée, badge studio
+      // en bas-centre (plutôt qu'en haut-gauche) — comme Natasha y Froilan / Sony Alpha /
+      // Portraits by KT Merry (captures Adriel 29/12/2026).
       return (
         <div className="relative h-[100dvh] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
           {!loaded && (
@@ -1732,13 +1639,35 @@ function GalleryCover({
             </div>
           )}
           <div className="absolute inset-0 bg-black/35" />
-          {studioBadge}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <h1 className={`px-4 text-center text-3xl text-white sm:text-4xl ${font.className}`} style={{ fontFamily: font.stack }}>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-4 text-center">
+            <h1 className={`text-3xl text-white sm:text-4xl ${font.className}`} style={{ fontFamily: font.stack }}>
               {renderTitle()}
             </h1>
+            {eventDate && (
+              <p className="text-xs uppercase tracking-[0.15em] text-white/80">
+                {new Date(eventDate).toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </p>
+            )}
+            {viewGalleryBtn}
           </div>
-          <div className="absolute bottom-6 right-6">{viewGalleryBtn}</div>
+          {studioName && (
+            <Link
+              href={studioSlug ? `/s/${studioSlug}` : "#"}
+              className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-2 transition-opacity hover:opacity-85 sm:bottom-10"
+            >
+              <StudioAvatar name={studioName} logoUrl={studioLogoUrl} />
+              <span
+                className="text-[11px] uppercase tracking-[0.2em] text-white"
+                style={{ textShadow: "0 1px 6px rgba(0,0,0,0.55)" }}
+              >
+                {studioName}
+              </span>
+            </Link>
+          )}
         </div>
       );
     case "right":
@@ -1805,8 +1734,10 @@ function GalleryCover({
         </div>
       );
     case "minimal":
-      // Photo plein cadre, sans aucun panneau ni assombrissement : juste une pastille
-      // "verre dépoli" flottante en bas avec le nom du studio, le titre et le bouton.
+      // Logo en haut à gauche, titre en bas à gauche (texte brut posé sur la photo), bouton
+      // "Voir la galerie" en bas à droite — posés séparément sur la photo plutôt que
+      // regroupés dans une pastille "verre dépoli", comme Visit Saudi x withLuke / Lunavie x
+      // Morocco (captures Adriel 29/12/2026).
       return (
         <div className="relative h-[100dvh] w-full bg-neutral-200 bg-cover bg-center" style={bg}>
           {!loaded && (
@@ -1814,31 +1745,28 @@ function GalleryCover({
               <Spinner className="text-gray-400" />
             </div>
           )}
-          <div
-            className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4 shadow-lg backdrop-blur sm:inset-x-8 sm:bottom-8 sm:px-8 sm:py-5"
-            style={{ backgroundColor: `${palette.bg}e6` }}
-          >
-            <div className="flex items-center gap-3">
-              {studioName && <StudioAvatar name={studioName} logoUrl={studioLogoUrl} />}
-              <div>
-                {studioName && (
-                  <p className="text-[11px] uppercase tracking-[0.2em] opacity-60" style={{ color: palette.text }}>
-                    {studioName}
-                  </p>
-                )}
-                <h1 className={`text-lg sm:text-xl ${font.className}`} style={{ color: palette.text, fontFamily: font.stack }}>
-                  {renderTitle()}
-                </h1>
-              </div>
-            </div>
-            <button
-              onClick={onViewGallery}
-              className="shrink-0 border px-4 py-2 text-xs uppercase tracking-widest transition-colors hover:opacity-70"
-              style={{ borderColor: palette.accent, color: palette.accent }}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          {studioName && (
+            <Link
+              href={studioSlug ? `/s/${studioSlug}` : "#"}
+              className="absolute left-4 top-4 flex items-center gap-2 transition-opacity hover:opacity-85 sm:left-8 sm:top-8"
             >
-              Voir la galerie
-            </button>
-          </div>
+              <StudioAvatar name={studioName} logoUrl={studioLogoUrl} />
+              <span
+                className="text-[11px] uppercase tracking-[0.2em] text-white"
+                style={{ textShadow: "0 1px 6px rgba(0,0,0,0.55)" }}
+              >
+                {studioName}
+              </span>
+            </Link>
+          )}
+          <h1
+            className={`absolute bottom-6 left-4 max-w-[70%] text-3xl leading-tight text-white sm:bottom-10 sm:left-8 sm:text-5xl ${font.className}`}
+            style={{ fontFamily: font.stack, textShadow: "0 2px 10px rgba(0,0,0,0.5)" }}
+          >
+            {renderTitle()}
+          </h1>
+          <div className="absolute bottom-6 right-4 sm:bottom-10 sm:right-8">{viewGalleryBtn}</div>
         </div>
       );
     case "editorial":
@@ -1887,6 +1815,41 @@ function GalleryCover({
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <Spinner className="text-gray-400" />
               </div>
+            )}
+          </div>
+        </div>
+      );
+    case "logoOnly":
+      // Photo pleine page, uniquement un logo/nom de studio centré au milieu — sans titre,
+      // date ni bouton — comme AZA Cave Hotel (capture Adriel 29/12/2026). Si le studio n'a
+      // pas de logo/nom renseigné, affiche le titre de la galerie à la place pour ne pas
+      // laisser la couverture complètement vide.
+      return (
+        <div className="relative h-[100dvh] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
+          {!loaded && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <Spinner className="text-white/70" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-black/20" />
+          <div className="absolute inset-0 flex items-center justify-center px-4">
+            {studioName ? (
+              <Link
+                href={studioSlug ? `/s/${studioSlug}` : "#"}
+                className="flex flex-col items-center gap-3 transition-opacity hover:opacity-85"
+              >
+                <StudioAvatar name={studioName} logoUrl={studioLogoUrl} size="lg" />
+                <span
+                  className="text-base uppercase tracking-[0.25em] text-white sm:text-lg"
+                  style={{ textShadow: "0 1px 6px rgba(0,0,0,0.55)" }}
+                >
+                  {studioName}
+                </span>
+              </Link>
+            ) : (
+              <h1 className={`text-center text-3xl text-white sm:text-4xl ${font.className}`} style={{ fontFamily: font.stack }}>
+                {renderTitle()}
+              </h1>
             )}
           </div>
         </div>

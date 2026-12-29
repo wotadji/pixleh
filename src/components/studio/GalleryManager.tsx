@@ -4574,13 +4574,13 @@ function CoverStylePreviewThumb({ style, photoUrl }: { style: CoverStyle; photoU
         </div>
       );
     case "minimal":
-      // Photo plein cadre + pastille flottante en bas (voir GalleryCover "minimal").
+      // Logo en haut à gauche, titre en bas à gauche, bouton en bas à droite — éléments
+      // séparés posés sur la photo (voir GalleryCover "minimal").
       return (
         <div className={base} style={bg}>
-          <div className="absolute inset-x-2 bottom-2 flex items-center gap-1 rounded-md bg-white/90 px-1.5 py-1">
-            <div className="h-2 w-2 shrink-0 rounded-full bg-neutral-400" />
-            <div className="h-1 w-8 rounded-sm bg-neutral-500" />
-          </div>
+          <div className="absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-white/90" />
+          <div className="absolute bottom-1.5 left-1.5 h-1.5 w-8 rounded-sm bg-white/90" />
+          <div className="absolute bottom-1.5 right-1.5 h-1 w-4 rounded-sm border border-white/80" />
         </div>
       );
     case "editorial":
@@ -4620,7 +4620,15 @@ function CoverStylePreviewThumb({ style, photoUrl }: { style: CoverStyle; photoU
       return (
         <div className={base} style={bg}>
           <div className="absolute inset-0 bg-neutral-500/25" />
-          <div className="absolute inset-4 border border-white/80" />
+          <div className="absolute inset-1.5 border border-white/80" />
+        </div>
+      );
+    case "logoOnly":
+      // Logo/nom seul, centré, sans aucun autre repère (voir GalleryCover "logoOnly").
+      return (
+        <div className={base} style={bg}>
+          <div className="absolute inset-0 bg-neutral-500/20" />
+          <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90" />
         </div>
       );
     case "center":
@@ -4628,7 +4636,8 @@ function CoverStylePreviewThumb({ style, photoUrl }: { style: CoverStyle; photoU
       return (
         <div className={base} style={bg}>
           <div className="absolute inset-0 bg-neutral-500/30" />
-          <div className="absolute left-1/2 top-1/2 h-1.5 w-10 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-white/90" />
+          <div className="absolute left-1/2 top-[42%] h-1.5 w-10 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-white/90" />
+          <div className="absolute left-1/2 top-[62%] h-1 w-5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-white/80" />
         </div>
       );
   }
@@ -4877,23 +4886,22 @@ function DesignLivePreview({
       );
       break;
     case "minimal":
-      // Photo plein cadre + pastille flottante (voir GalleryCover "minimal").
+      // Logo en haut à gauche, titre en bas à gauche, bouton en bas à droite — éléments
+      // séparés posés sur la photo (voir GalleryCover "minimal").
       coverContent = (
         <div className="relative aspect-[16/10] w-full bg-neutral-300 bg-cover bg-center" style={bg}>
-          <div
-            className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl px-3 py-2 shadow"
-            style={{ backgroundColor: `${palette.bg}e6` }}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          <span
+            className="absolute bottom-3 left-3 max-w-[60%] truncate text-sm text-white"
+            style={{ fontFamily: font.stack, textShadow: "0 1px 4px rgba(0,0,0,0.5)" }}
           >
-            <span className="truncate text-xs" style={{ color: palette.text, fontFamily: font.stack }}>
-              {renderTitle()}
-            </span>
-            <span
-              className="shrink-0 border px-2 py-1 text-[8px] uppercase tracking-widest"
-              style={{ borderColor: palette.accent, color: palette.accent }}
-            >
-              {t("design.previewViewGallery")}
-            </span>
-          </div>
+            {renderTitle()}
+          </span>
+          <span
+            className="absolute bottom-3 right-3 shrink-0 border border-white/80 px-2 py-1 text-[8px] uppercase tracking-widest text-white"
+          >
+            {t("design.previewViewGallery")}
+          </span>
         </div>
       );
       break;
@@ -4958,12 +4966,31 @@ function DesignLivePreview({
       );
       break;
     case "outline":
+      // Bordure encadrant TOUTE la couverture, contenu centré à l'intérieur (voir
+      // GalleryCover "outline").
       coverContent = (
         <div className="relative aspect-[16/10] w-full bg-neutral-300 bg-cover bg-center" style={bg}>
           <div className="absolute inset-0 bg-neutral-500/25" />
-          <div className="absolute inset-6 flex items-center justify-center border border-white/80">
-            <span className="px-3 text-lg text-white" style={{ fontFamily: font.stack }}>
+          <div className="absolute inset-2 border border-white/80" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center">
+            <span className="text-lg text-white" style={{ fontFamily: font.stack }}>
               {renderTitle()}
+            </span>
+            <span className="border-b border-white/80 text-[9px] uppercase tracking-widest text-white">
+              {t("design.previewViewGallery")}
+            </span>
+          </div>
+        </div>
+      );
+      break;
+    case "logoOnly":
+      // Logo/nom seul centré, sans titre ni bouton (voir GalleryCover "logoOnly").
+      coverContent = (
+        <div className="relative aspect-[16/10] w-full bg-neutral-300 bg-cover bg-center" style={bg}>
+          <div className="absolute inset-0 bg-neutral-500/20" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+            <span className="text-[9px] uppercase tracking-widest text-white" style={{ textShadow: "0 1px 4px rgba(0,0,0,0.5)" }}>
+              {t("design.previewStudioLabel")}
             </span>
           </div>
         </div>
@@ -4971,12 +4998,16 @@ function DesignLivePreview({
       break;
     case "center":
     default:
+      // Bouton juste sous le titre (voir GalleryCover "center").
       coverContent = (
         <div className="relative aspect-[16/10] w-full bg-neutral-300 bg-cover bg-center" style={bg}>
           <div className="absolute inset-0 bg-neutral-500/30" />
-          <div className="absolute inset-0 flex items-center justify-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
             <span className="text-xl text-white" style={{ fontFamily: font.stack }}>
               {renderTitle()}
+            </span>
+            <span className="shrink-0 border border-white/80 px-2.5 py-1 text-[8px] uppercase tracking-widest text-white">
+              {t("design.previewViewGallery")}
             </span>
           </div>
         </div>
