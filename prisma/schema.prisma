@@ -612,6 +612,7 @@ model Gallery {
   orders          Order[]
   guests          GalleryGuest[]
   remarks         PhotoRemark[]
+  boothlehContacts BoothlehContact[]
   additionalClientAccess GalleryClientAccess[]
   /// Collections privées créées par les clients de cette galerie — voir ClientCollection,
   /// jamais exposé côté studio.
@@ -1028,6 +1029,32 @@ model GalleryGuest {
   /// l'approbation ("Tous les sets" vs sélection).
   allSetsAccess Boolean @default(true)
   allowedCollections Collection[] @relation("GuestAllowedCollections")
+  createdAt DateTime @default(now())
+
+  @@index([galleryId])
+}
+
+/// Contact collecté par une borne BoothLeh (email, téléphone) pour une galerie donnée —
+/// demande Adriel 29/12/2026 : "où est-ce qu'on stocke les données que nous recevons des
+/// bornes [...] il faut qu'on stocke dans la base de données [...] un bouton pour savoir
+/// les emails de BoothLeh [...] il faut donc l'email, le téléphone et le nom de
+/// l'événement". Alimenté par backend/main.py (BoothLeh) via PixlehClient.push_contact,
+/// juste après l'envoi réussi des photos à l'invité (voir _log_contact) — en plus du
+/// journal JSONL local de BoothLeh (contacts.jsonl), conservé comme repli si Pixleh est
+/// injoignable. `eventName` est dupliqué ici (plutôt qu'une jointure sur Gallery.title) :
+/// le nom de l'événement BoothLeh au moment de l'envoi peut différer du titre de la
+/// galerie Pixleh s'il a été renommé depuis (voir même raisonnement sur
+/// contacts.jsonl/gallery_name côté BoothLeh).
+/// Modèle trop récent pour le Prisma Client généré du sandbox (même limitation que
+/// GalleryPreset/GalleryCredit) : utilisé via $queryRaw/$executeRaw en attendant qu'Adriel
+/// relance `prisma generate && prisma db push`.
+model BoothlehContact {
+  id        String   @id @default(cuid())
+  galleryId String
+  gallery   Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  eventName String
+  email     String
+  phone     String?
   createdAt DateTime @default(now())
 
   @@index([galleryId])
