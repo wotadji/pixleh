@@ -1666,7 +1666,7 @@ function GalleryCover({
       );
     case "stripe":
       return (
-        <div className="relative h-[60vh] max-h-[640px] min-h-[420px] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
+        <div className="relative h-[100dvh] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
           {!loaded && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <Spinner className="text-white/70" />
@@ -1707,7 +1707,7 @@ function GalleryCover({
       );
     case "outline":
       return (
-        <div className="relative h-[60vh] max-h-[640px] min-h-[420px] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
+        <div className="relative h-[100dvh] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
           {!loaded && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <Spinner className="text-white/70" />
@@ -1725,7 +1725,7 @@ function GalleryCover({
       );
     case "center":
       return (
-        <div className="relative h-[80vh] max-h-[860px] min-h-[560px] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
+        <div className="relative h-[100dvh] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
           {!loaded && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <Spinner className="text-white/70" />
@@ -1747,7 +1747,7 @@ function GalleryCover({
       // à l'autre sans perdre la lisibilité du style par défaut.
       return (
         <div
-          className="flex h-[70vh] max-h-[620px] min-h-[440px] w-full flex-col md:h-screen md:max-h-[900px] md:min-h-[520px] md:flex-row-reverse"
+          className="flex h-[70vh] max-h-[620px] min-h-[440px] w-full flex-col md:h-[100dvh] md:flex-row-reverse"
           style={{ backgroundColor: palette.bg }}
         >
           <div
@@ -1808,7 +1808,7 @@ function GalleryCover({
       // Photo plein cadre, sans aucun panneau ni assombrissement : juste une pastille
       // "verre dépoli" flottante en bas avec le nom du studio, le titre et le bouton.
       return (
-        <div className="relative h-screen max-h-[900px] min-h-[520px] w-full bg-neutral-200 bg-cover bg-center" style={bg}>
+        <div className="relative h-[100dvh] w-full bg-neutral-200 bg-cover bg-center" style={bg}>
           {!loaded && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <Spinner className="text-gray-400" />
@@ -1897,7 +1897,7 @@ function GalleryCover({
       // pleine à droite, séparés par un simple trait — aucun assombrissement de la photo.
       return (
         <div
-          className="flex h-[70vh] max-h-[620px] min-h-[440px] w-full flex-col md:h-screen md:max-h-[900px] md:min-h-[520px] md:flex-row"
+          className="flex h-[70vh] max-h-[620px] min-h-[440px] w-full flex-col md:h-[100dvh] md:flex-row"
           style={{ backgroundColor: palette.bg }}
         >
           <div
