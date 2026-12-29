@@ -1645,8 +1645,8 @@ function GalleryCover({
   switch (design) {
     case "frame":
       return (
-        <div className="w-full p-4 sm:p-8" style={{ backgroundColor: palette.bg }}>
-          <div className="relative aspect-[16/9] w-full bg-neutral-800 bg-cover bg-center sm:aspect-[21/9]" style={bg}>
+        <div className="flex h-[100dvh] w-full flex-col p-4 sm:p-8" style={{ backgroundColor: palette.bg }}>
+          <div className="relative w-full flex-1 bg-neutral-800 bg-cover bg-center" style={bg}>
             {!loaded && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <Spinner className="text-white/70" />
@@ -1657,7 +1657,7 @@ function GalleryCover({
             <div className="absolute bottom-6 right-6">{viewGalleryBtn}</div>
           </div>
           <h1
-            className={`mt-4 text-center text-2xl sm:text-3xl ${font.className}`}
+            className={`mt-4 shrink-0 text-center text-2xl sm:text-3xl ${font.className}`}
             style={{ color: palette.text, fontFamily: font.stack }}
           >
             {renderTitle()}
@@ -1686,8 +1686,8 @@ function GalleryCover({
       );
     case "divider":
       return (
-        <div style={{ backgroundColor: palette.bg }}>
-          <div className="relative aspect-[21/10] w-full bg-neutral-800 bg-cover bg-center" style={bg}>
+        <div className="flex h-[100dvh] w-full flex-col" style={{ backgroundColor: palette.bg }}>
+          <div className="relative w-full flex-1 bg-neutral-800 bg-cover bg-center" style={bg}>
             {!loaded && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <Spinner className="text-white/70" />
@@ -1696,9 +1696,9 @@ function GalleryCover({
             {studioBadge}
             <div className="absolute bottom-6 right-6">{viewGalleryBtn}</div>
           </div>
-          <div className="border-t" style={{ borderColor: palette.accent }} />
+          <div className="shrink-0 border-t" style={{ borderColor: palette.accent }} />
           <h1
-            className={`py-6 text-center text-2xl sm:text-3xl ${font.className}`}
+            className={`shrink-0 py-6 text-center text-2xl sm:text-3xl ${font.className}`}
             style={{ color: palette.text, fontFamily: font.stack }}
           >
             {renderTitle()}
@@ -1846,8 +1846,8 @@ function GalleryCover({
       // choisie) est affiché AU-DESSUS de la photo plutôt qu'en surimpression — pensé
       // pour les studios qui veulent mettre le nom de la séance en avant.
       return (
-        <div className="w-full" style={{ backgroundColor: palette.bg }}>
-          <div className="flex flex-col items-center gap-2 px-6 py-14 text-center sm:py-20">
+        <div className="flex h-[100dvh] w-full flex-col" style={{ backgroundColor: palette.bg }}>
+          <div className="flex shrink-0 flex-col items-center gap-2 px-6 py-14 text-center sm:py-20">
             {studioName && (
               <Link
                 href={studioSlug ? `/s/${studioSlug}` : "#"}
@@ -1882,7 +1882,7 @@ function GalleryCover({
               Voir la galerie
             </button>
           </div>
-          <div className="relative h-[55vh] max-h-[640px] min-h-[360px] w-full bg-neutral-200 bg-cover bg-center" style={bg}>
+          <div className="relative w-full flex-1 bg-neutral-200 bg-cover bg-center" style={bg}>
             {!loaded && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <Spinner className="text-gray-400" />
