@@ -217,3 +217,56 @@ export function applyTemplate(config: StudioSiteConfig, templateId: StudioTempla
   const template = STUDIO_TEMPLATES[templateId];
   return { templateId, sections: reorderStudioSections(config.sections, template.sections) };
 }
+
+/**
+ * Habillage visuel de chaque template (typographie des titres, style du bouton "Appel à
+ * l'action") — partagé entre la page publique (src/app/(public-site)/s/[studioSlug]/page.tsx)
+ * et l'aperçu de l'éditeur (Dashboard > Site vitrine > Choisir un template), pour que
+ * l'aperçu ne mente jamais sur le rendu réel. Le bouton CTA de "bold" se pare de la couleur
+ * de marque du studio si elle est définie (voir `ctaButtonColor`) ; `ctaButtonDefaultColor`
+ * est la couleur de repli utilisée quand le studio n'en a pas choisi.
+ */
+export interface StudioTemplateStyle {
+  heading: string;
+  ctaSection: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
+  ctaButton: string;
+  ctaButtonDefaultColor?: string;
+}
+
+export const TEMPLATE_VISUAL_STYLES: Record<StudioTemplateId, StudioTemplateStyle> = {
+  classic: {
+    heading: "font-serif text-3xl font-bold sm:text-4xl",
+    ctaSection: "bg-gray-50",
+    ctaTitle: "font-serif text-2xl font-bold sm:text-3xl",
+    ctaSubtitle: "mt-3 text-gray-600",
+    ctaButton:
+      "mt-6 inline-block rounded-full bg-gray-900 px-8 py-3 text-sm uppercase tracking-widest text-white transition-colors hover:bg-gray-700",
+  },
+  editorial: {
+    heading: "font-serif text-3xl font-normal tracking-wide sm:text-4xl",
+    ctaSection: "bg-white",
+    ctaTitle: "font-serif text-2xl font-normal tracking-wide sm:text-3xl",
+    ctaSubtitle: "mt-3 text-gray-600",
+    ctaButton:
+      "mt-6 inline-block border-b border-gray-900 pb-1 text-sm uppercase tracking-[0.2em] text-gray-900 transition-colors hover:border-gray-400 hover:text-gray-400",
+  },
+  bold: {
+    heading: "font-sans text-3xl font-black uppercase tracking-tight sm:text-4xl",
+    ctaSection: "bg-gray-900",
+    ctaTitle: "font-sans text-2xl font-black uppercase tracking-tight text-white sm:text-3xl",
+    ctaSubtitle: "mt-3 text-gray-300",
+    ctaButton:
+      "mt-6 inline-block px-10 py-4 text-sm font-bold uppercase tracking-widest text-white transition-opacity hover:opacity-80",
+    ctaButtonDefaultColor: "#4f46e5",
+  },
+  minimal: {
+    heading: "font-sans text-3xl font-light tracking-wide sm:text-4xl",
+    ctaSection: "bg-white",
+    ctaTitle: "font-sans text-2xl font-light tracking-wide sm:text-3xl",
+    ctaSubtitle: "mt-3 text-gray-500",
+    ctaButton:
+      "mt-6 inline-block rounded-full border border-gray-900 px-8 py-3 text-sm uppercase tracking-widest text-gray-900 transition-colors hover:bg-gray-900 hover:text-white",
+  },
+};

@@ -10,6 +10,7 @@ import {
   type StudioSectionKey,
   type StudioTemplateId,
 } from "@/lib/studioSitePage";
+import { TemplatePreview } from "@/components/studio/TemplatePreview";
 
 interface StudioSettingsForm {
   heroTitle: string;
@@ -45,18 +46,29 @@ export default function WebsiteSettingsPage() {
   // défaut tant que le GET n'a pas répondu, pour ne jamais afficher une liste vide.
   const [sections, setSections] = useState<StudioPageSection[]>(DEFAULT_STUDIO_SECTIONS);
   const [templateId, setTemplateId] = useState<StudioTemplateId>("classic");
+  // Template actuellement affiché dans l'aperçu (survol/sélection) -- distinct de
+  // `templateId`, qui est le template réellement enregistré : survoler un template dans la
+  // liste met à jour l'aperçu sans rien enregistrer tant qu'on ne clique pas "Sélectionner".
+  const [previewTemplateId, setPreviewTemplateId] = useState<StudioTemplateId>("classic");
   const [templateSaving, setTemplateSaving] = useState<StudioTemplateId | null>(null);
   const [studioSlug, setStudioSlug] = useState("");
+  const [studioDisplayName, setStudioDisplayName] = useState("");
+  const [studioBrandColor, setStudioBrandColor] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
 
-  function applyLoadedData(d: { studio?: Record<string, unknown> & { slug?: string; settings?: Record<string, unknown>; }; siteSections?: StudioPageSection[]; siteTemplateId?: StudioTemplateId }) {
+  function applyLoadedData(d: { studio?: Record<string, unknown> & { slug?: string; name?: string; brandColor?: string | null; settings?: Record<string, unknown>; }; siteSections?: StudioPageSection[]; siteTemplateId?: StudioTemplateId }) {
     const studio = d.studio as (typeof d.studio & { slug: string; settings?: Record<string, string | undefined> }) | undefined;
     if (!studio) return;
     setStudioSlug(studio.slug);
+    setStudioDisplayName(studio.name || "");
+    setStudioBrandColor(studio.brandColor || null);
     if (Array.isArray(d.siteSections)) setSections(d.siteSections);
-    if (d.siteTemplateId) setTemplateId(d.siteTemplateId);
+    if (d.siteTemplateId) {
+      setTemplateId(d.siteTemplateId);
+      setPreviewTemplateId(d.siteTemplateId);
+    }
     const sectionsSource: StudioPageSection[] = Array.isArray(d.siteSections) ? d.siteSections : DEFAULT_STUDIO_SECTIONS;
     const hero = sectionsSource.find((s) => s.key === "hero")?.data || {};
     const cta = sectionsSource.find((s) => s.key === "contactCta")?.data || {};
@@ -144,7 +156,7 @@ export default function WebsiteSettingsPage() {
   };
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-5xl">
       <h1 className="font-serif text-2xl font-semibold">{t("website.title")}</h1>
       {studioSlug && (
         <p className="mt-1 text-sm text-gray-500">
@@ -165,35 +177,55 @@ export default function WebsiteSettingsPage() {
         <section className="card space-y-3">
           <h2 className="font-serif text-base font-semibold text-gray-900">{t("website.templateSection")}</h2>
           <p className="text-sm text-gray-500">{t("website.templateHint")}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {STUDIO_TEMPLATE_IDS.map((id) => {
-              const active = templateId === id;
-              return (
-                <div
-                  key={id}
-                  className={`rounded-lg border p-3 ${active ? "border-gray-900" : "border-gray-200"}`}
-                >
-                  <div className="text-sm font-semibold text-gray-900">{t(`website.template.${id}.name`)}</div>
-                  <p className="mt-1 text-xs text-gray-500">{t(`website.template.${id}.description`)}</p>
-                  <button
-                    type="button"
-                    disabled={active || templateSaving !== null}
-                    onClick={() => handleSelectTemplate(id)}
-                    className={`mt-3 rounded-full px-4 py-1.5 text-xs font-medium ${
-                      active
-                        ? "bg-gray-900 text-white"
-                        : "border border-gray-300 text-gray-700 hover:border-gray-900 hover:text-gray-900"
-                    } disabled:opacity-60`}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
+            {/* Aperçu à gauche (retour d'Adriel, 30/12/2026) -- suit la souris (survol d'un
+                template dans la liste à droite) sans rien enregistrer tant que
+                "Sélectionner" n'a pas été cliqué. */}
+            <div className="lg:sticky lg:top-4 lg:self-start">
+              <TemplatePreview
+                templateId={previewTemplateId}
+                studioName={studioDisplayName}
+                brandColor={studioBrandColor}
+              />
+            </div>
+            <div className="space-y-2">
+              {STUDIO_TEMPLATE_IDS.map((id) => {
+                const active = templateId === id;
+                return (
+                  <div
+                    key={id}
+                    onMouseEnter={() => setPreviewTemplateId(id)}
+                    className={`flex items-center justify-between gap-3 rounded-lg border p-3 ${
+                      active ? "border-gray-900" : "border-gray-200"
+                    }`}
                   >
-                    {templateSaving === id
-                      ? t("common.saving")
-                      : active
-                        ? t("website.templateSelected")
-                        : t("website.templateSelect")}
-                  </button>
-                </div>
-              );
-            })}
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-gray-900">{t(`website.template.${id}.name`)}</div>
+                      <p className="mt-0.5 text-xs text-gray-500">{t(`website.template.${id}.description`)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={active || templateSaving !== null}
+                      onClick={() => {
+                        setPreviewTemplateId(id);
+                        handleSelectTemplate(id);
+                      }}
+                      className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-medium ${
+                        active
+                          ? "bg-gray-900 text-white"
+                          : "border border-gray-300 text-gray-700 hover:border-gray-900 hover:text-gray-900"
+                      } disabled:opacity-60`}
+                    >
+                      {templateSaving === id
+                        ? t("common.saving")
+                        : active
+                          ? t("website.templateSelected")
+                          : t("website.templateSelect")}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PortfolioGrid, type PortfolioGalleryItem } from "@/components/public-site/PortfolioGrid";
 import { HeroCarousel, type HeroCarouselSlide } from "@/components/public-site/HeroCarousel";
-import { normalizeStudioSiteConfig, getSectionData, STUDIO_TEMPLATES, type StudioTemplateId } from "@/lib/studioSitePage";
+import { normalizeStudioSiteConfig, getSectionData, STUDIO_TEMPLATES, TEMPLATE_VISUAL_STYLES } from "@/lib/studioSitePage";
 
 export const dynamic = "force-dynamic";
 
@@ -72,45 +72,14 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
   // d'appel à l'action) — volontairement léger en Phase 2 : seuls les titres de section et
   // le bouton CTA varient, pas une refonte complète de chaque bloc. "bold" réutilise la
   // couleur de marque du studio (déjà configurable dans Réglages) si elle est définie.
-  const TEMPLATE_STYLES: Record<
-    StudioTemplateId,
-    { heading: string; ctaSection: string; ctaTitle: string; ctaSubtitle: string; ctaButton: string; ctaButtonStyle?: React.CSSProperties }
-  > = {
-    classic: {
-      heading: "font-serif text-3xl font-bold sm:text-4xl",
-      ctaSection: "bg-gray-50",
-      ctaTitle: "font-serif text-2xl font-bold sm:text-3xl",
-      ctaSubtitle: "mt-3 text-gray-600",
-      ctaButton:
-        "mt-6 inline-block rounded-full bg-gray-900 px-8 py-3 text-sm uppercase tracking-widest text-white transition-colors hover:bg-gray-700",
-    },
-    editorial: {
-      heading: "font-serif text-3xl font-normal tracking-wide sm:text-4xl",
-      ctaSection: "bg-white",
-      ctaTitle: "font-serif text-2xl font-normal tracking-wide sm:text-3xl",
-      ctaSubtitle: "mt-3 text-gray-600",
-      ctaButton:
-        "mt-6 inline-block border-b border-gray-900 pb-1 text-sm uppercase tracking-[0.2em] text-gray-900 transition-colors hover:border-gray-400 hover:text-gray-400",
-    },
-    bold: {
-      heading: "font-sans text-3xl font-black uppercase tracking-tight sm:text-4xl",
-      ctaSection: "bg-gray-900",
-      ctaTitle: "font-sans text-2xl font-black uppercase tracking-tight text-white sm:text-3xl",
-      ctaSubtitle: "mt-3 text-gray-300",
-      ctaButton:
-        "mt-6 inline-block px-10 py-4 text-sm font-bold uppercase tracking-widest text-white transition-opacity hover:opacity-80",
-      ctaButtonStyle: { backgroundColor: studio.brandColor || "#4f46e5" },
-    },
-    minimal: {
-      heading: "font-sans text-3xl font-light tracking-wide sm:text-4xl",
-      ctaSection: "bg-white",
-      ctaTitle: "font-sans text-2xl font-light tracking-wide sm:text-3xl",
-      ctaSubtitle: "mt-3 text-gray-500",
-      ctaButton:
-        "mt-6 inline-block rounded-full border border-gray-900 px-8 py-3 text-sm uppercase tracking-widest text-gray-900 transition-colors hover:bg-gray-900 hover:text-white",
-    },
-  };
-  const style = TEMPLATE_STYLES[template.id];
+  // Habillage visuel du template choisi (voir TEMPLATE_VISUAL_STYLES dans
+  // src/lib/studioSitePage.ts, partagé avec l'aperçu de l'éditeur pour que celui-ci ne
+  // mente jamais sur le rendu réel) — "bold" se pare de la couleur de marque du studio si
+  // elle est définie, sinon d'une couleur de repli.
+  const style = TEMPLATE_VISUAL_STYLES[template.id];
+  const ctaButtonStyle: React.CSSProperties | undefined = style.ctaButtonDefaultColor
+    ? { backgroundColor: studio.brandColor || style.ctaButtonDefaultColor }
+    : undefined;
 
   // Carrousel configuré dans Réglages > Carrousel — voir HeroCarousel. Le champ est un Json
   // libre en base, on le valide donc avant de le passer au composant.
@@ -230,7 +199,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
         <div className="mx-auto max-w-3xl px-6 py-20 text-center">
           <h2 className={style.ctaTitle}>{ctaData.title || "Envie de réserver une séance ?"}</h2>
           <p className={style.ctaSubtitle}>{ctaData.subtitle || `Contactez ${studio.name} pour en discuter.`}</p>
-          <Link href={`/s/${studio.slug}/contact`} className={style.ctaButton} style={style.ctaButtonStyle}>
+          <Link href={`/s/${studio.slug}/contact`} className={style.ctaButton} style={ctaButtonStyle}>
             {ctaData.buttonLabel || "Me contacter"}
           </Link>
         </div>
