@@ -121,3 +121,99 @@ export function reorderStudioSections(
   }
   return reordered;
 }
+
+/**
+ * Templates (chantier "CMS site vitrine", Phase 2, 30/12/2026) — un template est un
+ * PRÉRÉGLAGE : un ordre/activation par défaut des 4 sections + une habillage visuel léger
+ * (typographie des titres, style du bouton "Appel à l'action"), appliqué en une fois quand
+ * le studio le choisit dans Dashboard > Site vitrine. Choisir un template NE TOUCHE JAMAIS
+ * au texte déjà saisi (titre du hero, présentation "à propos"...) : seuls l'ordre, l'état
+ * actif/inactif et l'habillage changent (voir `applyTemplate`). "classic" reproduit
+ * exactement le rendu historique (avant l'introduction des templates) : un studio qui n'a
+ * jamais choisi de template voit `templateId` retomber sur "classic" sans aucun changement
+ * visuel.
+ */
+export type StudioTemplateId = "classic" | "editorial" | "bold" | "minimal";
+
+export const STUDIO_TEMPLATE_IDS: StudioTemplateId[] = ["classic", "editorial", "bold", "minimal"];
+
+export interface StudioTemplate {
+  id: StudioTemplateId;
+  /** Ordre/activation par défaut des sections pour ce template (même forme que reçue par
+   * `reorderStudioSections`) — le contenu (`data`) de chaque section est toujours conservé.
+   * Le nom/la description affichés au studio sont des traductions (website.template.<id>.*
+   * dans dictionaries.ts), pas stockés ici, pour rester multilingues. */
+  sections: { key: StudioSectionKey; enabled: boolean }[];
+}
+
+export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
+  classic: {
+    id: "classic",
+    sections: [
+      { key: "hero", enabled: true },
+      { key: "portfolioPreview", enabled: true },
+      { key: "about", enabled: true },
+      { key: "contactCta", enabled: true },
+    ],
+  },
+  editorial: {
+    id: "editorial",
+    sections: [
+      { key: "hero", enabled: true },
+      { key: "about", enabled: true },
+      { key: "portfolioPreview", enabled: true },
+      { key: "contactCta", enabled: true },
+    ],
+  },
+  bold: {
+    id: "bold",
+    sections: [
+      { key: "hero", enabled: true },
+      { key: "portfolioPreview", enabled: true },
+      { key: "contactCta", enabled: true },
+      { key: "about", enabled: true },
+    ],
+  },
+  minimal: {
+    id: "minimal",
+    sections: [
+      { key: "hero", enabled: true },
+      { key: "portfolioPreview", enabled: true },
+      { key: "about", enabled: false },
+      { key: "contactCta", enabled: false },
+    ],
+  },
+};
+
+export interface StudioSiteConfig {
+  templateId: StudioTemplateId;
+  sections: StudioPageSection[];
+}
+
+function isStudioTemplateId(v: unknown): v is StudioTemplateId {
+  return typeof v === "string" && (STUDIO_TEMPLATE_IDS as string[]).includes(v);
+}
+
+/** Lit `Page.sections` et renvoie toujours un `{ templateId, sections }` complet. Accepte
+ * 3 formes, de la plus récente à la plus ancienne : (1) `{ templateId, sections }` (depuis
+ * l'introduction des templates) ; (2) un tableau nu de sections (Phase 1, 29/12/2026,
+ * potentiellement déjà en production) → templateId retombe sur "classic" ; (3) l'ancien
+ * format figé pré-Phase-1 (voir `normalizeStudioSections`), également "classic". */
+export function normalizeStudioSiteConfig(raw: unknown): StudioSiteConfig {
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray((raw as { sections?: unknown }).sections)) {
+    const obj = raw as { templateId?: unknown; sections: unknown };
+    return {
+      templateId: isStudioTemplateId(obj.templateId) ? obj.templateId : "classic",
+      sections: normalizeStudioSections(obj.sections),
+    };
+  }
+  return { templateId: "classic", sections: normalizeStudioSections(raw) };
+}
+
+/** Applique le préréglage ordre/activation du template choisi, en conservant le contenu
+ * (`data`) déjà saisi dans chaque section — voir le commentaire au-dessus de
+ * `StudioTemplateId`. */
+export function applyTemplate(config: StudioSiteConfig, templateId: StudioTemplateId): StudioSiteConfig {
+  const template = STUDIO_TEMPLATES[templateId];
+  return { templateId, sections: reorderStudioSections(config.sections, template.sections) };
+}

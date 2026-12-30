@@ -3,7 +3,15 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { requireStudioSession, AccessError } from "@/lib/access";
 import { parseBookingHours, type BookingHours } from "@/lib/bookingHours";
-import { normalizeStudioSections, setSectionData, reorderStudioSections, type StudioSectionKey } from "@/lib/studioSitePage";
+import {
+  normalizeStudioSiteConfig,
+  setSectionData,
+  reorderStudioSections,
+  applyTemplate,
+  STUDIO_TEMPLATE_IDS,
+  type StudioSectionKey,
+  type StudioTemplateId,
+} from "@/lib/studioSitePage";
 
 export async function GET() {
   try {
@@ -61,15 +69,17 @@ export async function GET() {
 
     // session.user.name/email sont relus depuis la base à chaque session (voir auth.ts) :
     // pas besoin d'une requête séparée, ils sont déjà à jour.
-    // Disposition de la page d'accueil du site vitrine (ordre + activation des sections,
-    // voir src/lib/studioSitePage.ts) — toujours renvoyée sous forme normalisée (4 sections
-    // connues, jamais l'ancienne forme figée [{type:"hero"},{type:"gallery-grid"}]) pour que
-    // le dashboard n'ait jamais à connaître l'ancien format.
-    const siteSections = normalizeStudioSections(studio?.pages?.[0]?.sections);
+    // Disposition + template de la page d'accueil du site vitrine (voir
+    // src/lib/studioSitePage.ts) — toujours renvoyés sous forme normalisée (4 sections
+    // connues + templateId valide), quelle que soit la forme déjà stockée en base (ancien
+    // format figé, Phase 1 sans template, ou format actuel), pour que le dashboard n'ait
+    // jamais à connaître ces anciens formats.
+    const siteConfig = normalizeStudioSiteConfig(studio?.pages?.[0]?.sections);
 
     return NextResponse.json({
       studio: studioWithBilling,
-      siteSections,
+      siteSections: siteConfig.sections,
+      siteTemplateId: siteConfig.templateId,
       user: { name: session.user.name, email: session.user.email },
     });
   } catch (e) {
@@ -169,12 +179,21 @@ export async function PATCH(req: Request) {
       body.ctaTitle !== undefined ||
       body.ctaSubtitle !== undefined ||
       body.ctaButtonLabel !== undefined ||
-      body.siteSections !== undefined;
+      body.siteSections !== undefined ||
+      body.siteTemplateId !== undefined;
     if (touchesSiteSections) {
       const existing = await prisma.page.findUnique({
         where: { studioId_slug: { studioId: session.user.studioId, slug: "" } },
       });
-      let sections = normalizeStudioSections(existing?.sections);
+      let config = normalizeStudioSiteConfig(existing?.sections);
+      // Choisir un template applique son préréglage ordre/activation (le contenu déjà
+      // saisi dans chaque section, lui, ne bouge pas — voir applyTemplate) ; fait AVANT le
+      // reste pour qu'un réordonnancement manuel envoyé dans la même requête (pas le cas
+      // aujourd'hui côté dashboard, mais plus sûr) reste prioritaire.
+      if (typeof body.siteTemplateId === "string" && (STUDIO_TEMPLATE_IDS as string[]).includes(body.siteTemplateId)) {
+        config = applyTemplate(config, body.siteTemplateId as StudioTemplateId);
+      }
+      let sections = config.sections;
       if (body.heroTitle !== undefined || body.heroSubtitle !== undefined) {
         const data: Record<string, string> = {};
         if (body.heroTitle !== undefined) data.title = String(body.heroTitle);
@@ -194,9 +213,9 @@ export async function PATCH(req: Request) {
           .map((s: { key: StudioSectionKey; enabled?: boolean }) => ({ key: s.key, enabled: s.enabled !== false }));
         sections = reorderStudioSections(sections, order);
       }
-      // Prisma type `Json` comme un objet indexable par defaut ; un tableau est une
-      // valeur JSON valide mais pas une `InputJsonObject`, d'ou ce cast explicite.
-      const sectionsJson = sections as unknown as Prisma.InputJsonValue;
+      // Prisma type `Json` comme un objet indexable par defaut ; { templateId, sections }
+      // est une valeur JSON valide mais pas une `InputJsonObject` typée, d'ou ce cast.
+      const sectionsJson = { templateId: config.templateId, sections } as unknown as Prisma.InputJsonValue;
       if (existing) {
         await prisma.page.update({ where: { id: existing.id }, data: { sections: sectionsJson } });
       } else {

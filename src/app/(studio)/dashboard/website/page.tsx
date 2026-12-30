@@ -5,8 +5,10 @@ import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { PageSpinner } from "@/components/ui/Spinner";
 import {
   DEFAULT_STUDIO_SECTIONS,
+  STUDIO_TEMPLATE_IDS,
   type StudioPageSection,
   type StudioSectionKey,
+  type StudioTemplateId,
 } from "@/lib/studioSitePage";
 
 interface StudioSettingsForm {
@@ -42,42 +44,67 @@ export default function WebsiteSettingsPage() {
   // photographe", 29/12/2026) — voir src/lib/studioSitePage.ts. Initialisé à l'ordre par
   // défaut tant que le GET n'a pas répondu, pour ne jamais afficher une liste vide.
   const [sections, setSections] = useState<StudioPageSection[]>(DEFAULT_STUDIO_SECTIONS);
+  const [templateId, setTemplateId] = useState<StudioTemplateId>("classic");
+  const [templateSaving, setTemplateSaving] = useState<StudioTemplateId | null>(null);
   const [studioSlug, setStudioSlug] = useState("");
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
 
+  function applyLoadedData(d: { studio?: Record<string, unknown> & { slug?: string; settings?: Record<string, unknown>; }; siteSections?: StudioPageSection[]; siteTemplateId?: StudioTemplateId }) {
+    const studio = d.studio as (typeof d.studio & { slug: string; settings?: Record<string, string | undefined> }) | undefined;
+    if (!studio) return;
+    setStudioSlug(studio.slug);
+    if (Array.isArray(d.siteSections)) setSections(d.siteSections);
+    if (d.siteTemplateId) setTemplateId(d.siteTemplateId);
+    const sectionsSource: StudioPageSection[] = Array.isArray(d.siteSections) ? d.siteSections : DEFAULT_STUDIO_SECTIONS;
+    const hero = sectionsSource.find((s) => s.key === "hero")?.data || {};
+    const cta = sectionsSource.find((s) => s.key === "contactCta")?.data || {};
+    const settings = studio.settings || {};
+    setForm({
+      heroTitle: hero.title || "",
+      heroSubtitle: hero.subtitle || "",
+      aboutTitle: settings.aboutTitle || "",
+      aboutBody: settings.aboutBody || "",
+      contactEmail: settings.contactEmail || "",
+      contactPhone: settings.contactPhone || "",
+      instagramUrl: settings.instagramUrl || "",
+      facebookUrl: settings.facebookUrl || "",
+      ctaTitle: cta.title || "",
+      ctaSubtitle: cta.subtitle || "",
+      ctaButtonLabel: cta.buttonLabel || "",
+    });
+  }
+
   useEffect(() => {
     fetch("/api/settings")
       .then((r) => r.json())
-      .then((d) => {
-        const studio = d.studio;
-        if (!studio) return;
-        setStudioSlug(studio.slug);
-        if (Array.isArray(d.siteSections)) setSections(d.siteSections);
-        const sectionsSource: StudioPageSection[] = Array.isArray(d.siteSections)
-          ? d.siteSections
-          : DEFAULT_STUDIO_SECTIONS;
-        const hero = sectionsSource.find((s) => s.key === "hero")?.data || {};
-        const cta = sectionsSource.find((s) => s.key === "contactCta")?.data || {};
-        setForm({
-          heroTitle: hero.title || "",
-          heroSubtitle: hero.subtitle || "",
-          aboutTitle: studio.settings?.aboutTitle || "",
-          aboutBody: studio.settings?.aboutBody || "",
-          contactEmail: studio.settings?.contactEmail || "",
-          contactPhone: studio.settings?.contactPhone || "",
-          instagramUrl: studio.settings?.instagramUrl || "",
-          facebookUrl: studio.settings?.facebookUrl || "",
-          ctaTitle: cta.title || "",
-          ctaSubtitle: cta.subtitle || "",
-          ctaButtonLabel: cta.buttonLabel || "",
-        });
-      })
+      .then(applyLoadedData)
       .finally(() => setPageLoading(false));
   }, []);
 
   if (pageLoading) return <PageSpinner />;
+
+  // Choisir un template enregistre tout de suite (contrairement au reste du formulaire, qui
+  // attend "Enregistrer") : un choix de template est une action en soi, le studio doit voir
+  // immédiatement le nouvel ordre s'appliquer dans "Disposition de la page" juste en dessous
+  // -- on recharge donc les réglages depuis le serveur après coup plutôt que de recalculer
+  // l'ordre côté client.
+  async function handleSelectTemplate(id: StudioTemplateId) {
+    if (id === templateId || templateSaving) return;
+    setTemplateSaving(id);
+    try {
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteTemplateId: id }),
+      });
+      const fresh = await fetch("/api/settings").then((r) => r.json());
+      applyLoadedData(fresh);
+    } finally {
+      setTemplateSaving(null);
+    }
+  }
 
   function moveSection(index: number, direction: -1 | 1) {
     setSections((prev) => {
@@ -130,6 +157,46 @@ export default function WebsiteSettingsPage() {
           devient trois cartes avec en-tête, plus faciles à scanner. Champs/comportement
           inchangés. */}
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+        {/* Choisir un template (30/12/2026, Phase 2 du chantier CMS site vitrine) :
+            applique un préréglage ordre + habillage visuel léger (voir TEMPLATE_STYLES
+            dans la page publique) sans jamais toucher au texte déjà saisi. Enregistre
+            immediatement au clic -- voir handleSelectTemplate -- independamment du bouton
+            "Enregistrer" du formulaire. */}
+        <section className="card space-y-3">
+          <h2 className="font-serif text-base font-semibold text-gray-900">{t("website.templateSection")}</h2>
+          <p className="text-sm text-gray-500">{t("website.templateHint")}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {STUDIO_TEMPLATE_IDS.map((id) => {
+              const active = templateId === id;
+              return (
+                <div
+                  key={id}
+                  className={`rounded-lg border p-3 ${active ? "border-gray-900" : "border-gray-200"}`}
+                >
+                  <div className="text-sm font-semibold text-gray-900">{t(`website.template.${id}.name`)}</div>
+                  <p className="mt-1 text-xs text-gray-500">{t(`website.template.${id}.description`)}</p>
+                  <button
+                    type="button"
+                    disabled={active || templateSaving !== null}
+                    onClick={() => handleSelectTemplate(id)}
+                    className={`mt-3 rounded-full px-4 py-1.5 text-xs font-medium ${
+                      active
+                        ? "bg-gray-900 text-white"
+                        : "border border-gray-300 text-gray-700 hover:border-gray-900 hover:text-gray-900"
+                    } disabled:opacity-60`}
+                  >
+                    {templateSaving === id
+                      ? t("common.saving")
+                      : active
+                        ? t("website.templateSelected")
+                        : t("website.templateSelect")}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Disposition de la page (29/12/2026) : reorder + activer/desactiver chaque
             section de la page d'accueil, meme principe que le reordonnancement des sets
             de galerie (boutons haut/bas) plutot qu'un glisser-deposer, pour rester simple
