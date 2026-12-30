@@ -11,6 +11,7 @@ import {
   type StudioTemplateId,
 } from "@/lib/studioSitePage";
 import { TemplatePreview } from "@/components/studio/TemplatePreview";
+import { RichTextEditor } from "@/components/studio/RichTextEditor";
 
 interface StudioSettingsForm {
   heroTitle: string;
@@ -300,12 +301,11 @@ export default function WebsiteSettingsPage() {
             value={form.aboutTitle}
             onChange={(e) => setForm({ ...form, aboutTitle: e.target.value })}
           />
-          <textarea
-            placeholder={t("website.aboutBody")}
-            rows={5}
-            className="input w-full"
+          <RichTextEditor
             value={form.aboutBody}
-            onChange={(e) => setForm({ ...form, aboutBody: e.target.value })}
+            onChange={(html) => setForm({ ...form, aboutBody: html })}
+            placeholder={t("website.aboutBody")}
+            minHeightClassName="min-h-[160px]"
           />
         </section>
 
