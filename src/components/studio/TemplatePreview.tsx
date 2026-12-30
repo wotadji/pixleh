@@ -78,25 +78,131 @@ export function TemplatePreview({
   const compact = getCompactStyles(templateId, brandColor);
   const name = studioName?.trim() || "Votre studio";
 
-  const sectionRenderers: Record<StudioSectionKey, React.ReactNode> = {
-    hero: (
+  // Hero/portfolio/à-propos : une structure différente par template (30/12/2026), reflet
+  // compact des vraies variantes de HeroCarousel/PortfolioGrid/page.tsx — l'aperçu ne doit
+  // pas montrer le même bloc générique pour les 4 templates.
+  let heroPreview: React.ReactNode;
+  if (templateId === "editorial") {
+    heroPreview = (
+      <div className="flex h-36 w-full overflow-hidden">
+        <div className="flex w-1/2 items-center bg-white p-3">
+          <span className={`text-xs ${compact.heading}`}>Votre titre ici</span>
+        </div>
+        <div className="relative w-1/2 bg-gray-200">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PREVIEW_IMAGES.hero} alt="" className="h-full w-full object-cover" />
+        </div>
+      </div>
+    );
+  } else if (templateId === "minimal") {
+    heroPreview = (
+      <div className="bg-white px-4 pb-4 pt-5 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PREVIEW_IMAGES.hero} alt="" className="mx-auto aspect-[4/3] w-2/3 rounded object-cover" />
+        <div className={`mt-3 text-[10px] ${compact.heading}`}>Votre titre ici</div>
+      </div>
+    );
+  } else {
+    heroPreview = (
       <div className="relative h-36 w-full overflow-hidden bg-gray-200">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={PREVIEW_IMAGES.hero} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 flex items-center justify-center bg-black/25 px-4 text-center">
+        <div
+          className={`absolute inset-0 flex bg-black/25 px-4 ${
+            templateId === "bold" ? "items-center justify-center text-center" : "items-center justify-start text-left"
+          }`}
+        >
           <span className={`text-sm ${compact.heading}`}>Votre titre ici</span>
         </div>
       </div>
-    ),
-    portfolioPreview: (
+    );
+  }
+
+  let portfolioPreviewBlock: React.ReactNode;
+  if (templateId === "editorial") {
+    portfolioPreviewBlock = (
+      <div className="bg-white p-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PREVIEW_IMAGES.portfolio[0]} alt="" className="aspect-[21/9] w-full rounded-sm object-cover" />
+        <div className="mt-1 grid grid-cols-2 gap-0.5">
+          {PREVIEW_IMAGES.portfolio.slice(1).map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" className="aspect-square w-full rounded-sm object-cover" />
+          ))}
+        </div>
+      </div>
+    );
+  } else if (templateId === "bold") {
+    portfolioPreviewBlock = (
+      <div className="bg-white p-1.5">
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PREVIEW_IMAGES.portfolio[0]} alt="" className="aspect-[16/7] w-full rounded-sm object-cover" />
+          <div className="absolute inset-0 rounded-sm bg-gradient-to-t from-black/60 to-transparent" />
+          <span className="absolute bottom-1 left-2 text-[8px] font-black uppercase text-white">Galerie</span>
+        </div>
+        <div className="mt-1 grid grid-cols-2 gap-0.5">
+          {PREVIEW_IMAGES.portfolio.slice(1).map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" className="aspect-square w-full rounded-sm object-cover" />
+          ))}
+        </div>
+      </div>
+    );
+  } else if (templateId === "minimal") {
+    portfolioPreviewBlock = (
+      <div className="bg-white px-4 py-3">
+        <div className="grid grid-cols-3 gap-2">
+          {PREVIEW_IMAGES.portfolio.map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" className="aspect-[3/4] w-full object-cover" />
+          ))}
+        </div>
+      </div>
+    );
+  } else {
+    portfolioPreviewBlock = (
       <div className="grid grid-cols-3 gap-0.5 bg-white p-1.5">
         {PREVIEW_IMAGES.portfolio.map((src) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={src} src={src} alt="" className="aspect-square w-full rounded-sm object-cover" />
         ))}
       </div>
-    ),
-    about: (
+    );
+  }
+
+  let aboutPreview: React.ReactNode;
+  if (templateId === "editorial") {
+    aboutPreview = (
+      <div className="bg-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PREVIEW_IMAGES.about} alt="" className="aspect-[21/9] w-full object-cover" />
+        <div className="space-y-1.5 px-3 py-3 text-center">
+          <div className={`text-xs ${compact.heading}`}>Pourquoi nous choisir ?</div>
+          <div className="mx-auto h-1 w-4/5 rounded bg-gray-200" />
+        </div>
+      </div>
+    );
+  } else if (templateId === "bold") {
+    aboutPreview = (
+      <div className="relative bg-gray-900 px-3 py-6 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PREVIEW_IMAGES.about} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+        <div className="relative space-y-1.5">
+          <div className={`text-xs ${compact.heading}`}>Pourquoi nous choisir ?</div>
+          <div className="mx-auto h-1 w-4/5 rounded bg-white/30" />
+        </div>
+      </div>
+    );
+  } else if (templateId === "minimal") {
+    aboutPreview = (
+      <div className="bg-white px-4 py-5 text-center">
+        <div className={`text-xs ${compact.heading}`}>Pourquoi nous choisir ?</div>
+        <div className="mx-auto mt-2 h-1 w-3/4 rounded bg-gray-200" />
+      </div>
+    );
+  } else {
+    aboutPreview = (
       <div className="grid grid-cols-2 gap-2 bg-white p-2.5">
         <div className="flex flex-col justify-center space-y-1.5">
           <div className={`text-xs ${compact.heading}`}>Pourquoi nous choisir ?</div>
@@ -106,6 +212,36 @@ export function TemplatePreview({
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={PREVIEW_IMAGES.about} alt="" className="aspect-square w-full rounded-sm object-cover" />
+      </div>
+    );
+  }
+
+  const sectionRenderers: Record<StudioSectionKey, React.ReactNode> = {
+    hero: heroPreview,
+    portfolioPreview: portfolioPreviewBlock,
+    about: aboutPreview,
+    testimonials: (
+      <div className="bg-white px-3 py-4">
+        <div className={`mb-2 text-center text-xs ${compact.heading}`}>Témoignages</div>
+        <div className="grid grid-cols-2 gap-2">
+          {["« Un vrai talent, à l'écoute. »", "« Des photos magnifiques ! »"].map((quote) => (
+            <div key={quote} className="rounded border border-gray-100 p-2 text-[8px] italic text-gray-500">
+              {quote}
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+    services: (
+      <div className="bg-white px-3 py-4">
+        <div className={`mb-2 text-center text-xs ${compact.heading}`}>Services</div>
+        <div className="grid grid-cols-2 gap-2">
+          {["Mariage", "Portrait"].map((label) => (
+            <div key={label} className="rounded border border-gray-100 p-2 text-center text-[9px] font-medium text-gray-700">
+              {label}
+            </div>
+          ))}
+        </div>
       </div>
     ),
     contactCta: (

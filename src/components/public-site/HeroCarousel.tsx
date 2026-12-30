@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { StudioTemplateId } from "@/lib/studioSitePage";
 
 export interface HeroCarouselSlide {
   id: string;
@@ -13,8 +14,22 @@ export interface HeroCarouselSlide {
  * après le header (voir Réglages > Carrousel côté dashboard pour la config : texte +
  * image de fond par slide). Défilement automatique quand il y a plusieurs slides, avec
  * indicateurs cliquables ; ne s'affiche pas du tout si aucune slide n'est configurée.
+ *
+ * `variant` (30/12/2026, retour d'Adriel : "notre carrousel... est trop figé, tous les
+ * photographes auront le même style") — une STRUCTURE de mise en page différente par
+ * template, pas qu'une couleur : "classic" (plein écran, texte à gauche, inchangé depuis
+ * toujours), "editorial" (demi-écran texte / demi-écran photo), "bold" (plein écran, texte
+ * énorme centré), "minimal" (bandeau plus court, photo encadrée au centre, texte en
+ * dessous — pas de texte superposé sur la photo). Le même mécanisme de rotation/points
+ * (état `active`) est réutilisé par les 4 variantes.
  */
-export function HeroCarousel({ slides }: { slides: HeroCarouselSlide[] }) {
+export function HeroCarousel({
+  slides,
+  variant = "classic",
+}: {
+  slides: HeroCarouselSlide[];
+  variant?: StudioTemplateId;
+}) {
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -27,6 +42,102 @@ export function HeroCarousel({ slides }: { slides: HeroCarouselSlide[] }) {
 
   if (slides.length === 0) return null;
 
+  const dots = slides.length > 1 && (
+    <div className="absolute inset-x-0 bottom-5 flex justify-center gap-2">
+      {slides.map((slide, index) => (
+        <button
+          key={slide.id}
+          type="button"
+          aria-label={`Slide ${index + 1}`}
+          onClick={() => setActive(index)}
+          className={`h-2 rounded-full transition-all ${
+            index === active ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
+          }`}
+        />
+      ))}
+    </div>
+  );
+
+  if (variant === "editorial") {
+    // Demi-écran texte (gauche) / demi-écran photo (droite) — empilé sur mobile, photo
+    // d'abord. Le texte n'est jamais superposé à l'image : ton plus "magazine".
+    const slide = slides[active];
+    return (
+      <div className="relative flex w-full flex-col md:h-[70vh] md:min-h-[460px] md:flex-row">
+        <div className="relative h-[42vh] min-h-[260px] w-full overflow-hidden bg-gray-900 md:h-full md:w-1/2">
+          {slides.map((s, index) => (
+            <div
+              key={s.id}
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                index === active ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              {s.imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />
+              )}
+            </div>
+          ))}
+          {dots}
+        </div>
+        <div className="flex w-full items-center bg-white px-8 py-10 md:w-1/2 md:px-14">
+          {slide?.text && (
+            <p className="max-w-md font-serif text-2xl font-normal leading-snug tracking-wide text-gray-900 sm:text-3xl">
+              {slide.text}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "minimal") {
+    // Bandeau court, photo encadrée au centre (pas plein écran) — texte en dessous, jamais
+    // superposé. Volontairement plus aéré/discret que les autres variantes.
+    const slide = slides[active];
+    return (
+      <div className="relative w-full bg-white px-6 pb-12 pt-14 text-center sm:pt-20">
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-lg bg-gray-100 shadow-sm">
+          {slides.map((s, index) => (
+            <div
+              key={s.id}
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                index === active ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              {s.imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />
+              )}
+            </div>
+          ))}
+        </div>
+        {slide?.text && (
+          <p className="mx-auto mt-6 max-w-lg text-sm font-light uppercase tracking-[0.2em] text-gray-700">
+            {slide.text}
+          </p>
+        )}
+        {slides.length > 1 && (
+          <div className="mt-4 flex justify-center gap-2">
+            {slides.map((s, index) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-label={`Slide ${index + 1}`}
+                onClick={() => setActive(index)}
+                className={`h-1.5 rounded-full transition-all ${
+                  index === active ? "w-5 bg-gray-900" : "w-1.5 bg-gray-300 hover:bg-gray-500"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // "classic" (défaut/historique) et "bold" partagent la structure plein écran ; seul le
+  // traitement du texte superposé change (voir className ci-dessous).
   return (
     <div className="relative h-[60vh] min-h-[360px] w-full overflow-hidden bg-gray-900 sm:h-[70vh]">
       {slides.map((slide, index) => (
@@ -40,40 +151,30 @@ export function HeroCarousel({ slides }: { slides: HeroCarouselSlide[] }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={slide.imageUrl} alt="" className="h-full w-full object-cover" />
           )}
-          <div className="absolute inset-0 bg-black/30" />
-          {slide.text && (
-            // `mx-auto max-w-6xl px-6` reproduit exactement le conteneur de la grille
-            // "Portfolio" (voir PortfolioGrid) : le texte démarre ainsi pile à la même
-            // position horizontale que la première galerie affichée juste en dessous.
-            <div className="absolute inset-0 flex items-center">
-              <div className="mx-auto w-full max-w-6xl px-6">
-                {/* Pas de troncature (line-clamp) : le texte doit rester lisible en
-                    entier. On vise plutôt "2 lignes max" en laissant beaucoup de largeur
-                    (max-w-4xl) et une taille de police qui redescend un peu si besoin. */}
-                <p className="max-w-4xl text-left font-serif text-xl font-semibold uppercase leading-snug tracking-wide text-white drop-shadow sm:text-3xl lg:text-4xl">
+          <div className={`absolute inset-0 ${variant === "bold" ? "bg-black/45" : "bg-black/30"}`} />
+          {slide.text &&
+            (variant === "bold" ? (
+              <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+                <p className="max-w-3xl font-sans text-3xl font-black uppercase leading-tight tracking-tight text-white drop-shadow sm:text-5xl">
                   {slide.text}
                 </p>
               </div>
-            </div>
-          )}
+            ) : (
+              // "classic" : pas de troncature (line-clamp), le texte doit rester lisible en
+              // entier. `mx-auto max-w-6xl px-6` reproduit exactement le conteneur de la
+              // grille "Portfolio" (voir PortfolioGrid) : le texte démarre ainsi pile à la
+              // même position horizontale que la première galerie affichée juste en dessous.
+              <div className="absolute inset-0 flex items-center">
+                <div className="mx-auto w-full max-w-6xl px-6">
+                  <p className="max-w-4xl text-left font-serif text-xl font-semibold uppercase leading-snug tracking-wide text-white drop-shadow sm:text-3xl lg:text-4xl">
+                    {slide.text}
+                  </p>
+                </div>
+              </div>
+            ))}
         </div>
       ))}
-
-      {slides.length > 1 && (
-        <div className="absolute inset-x-0 bottom-5 flex justify-center gap-2">
-          {slides.map((slide, index) => (
-            <button
-              key={slide.id}
-              type="button"
-              aria-label={`Slide ${index + 1}`}
-              onClick={() => setActive(index)}
-              className={`h-2 rounded-full transition-all ${
-                index === active ? "w-6 bg-white" : "w-2 bg-white/50 hover:bg-white/80"
-              }`}
-            />
-          ))}
-        </div>
-      )}
+      {dots}
     </div>
   );
 }

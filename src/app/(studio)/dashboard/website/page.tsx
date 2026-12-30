@@ -152,7 +152,9 @@ export default function WebsiteSettingsPage() {
   const sectionLabels: Record<StudioSectionKey, string> = {
     hero: t("website.sectionHero"),
     portfolioPreview: t("website.sectionPortfolioPreview"),
+    testimonials: t("website.sectionTestimonials"),
     about: t("website.sectionAbout"),
+    services: t("website.sectionServices"),
     contactCta: t("website.sectionContactCta"),
   };
 

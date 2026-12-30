@@ -16,23 +16,43 @@
  * 29/12/2026 sur le chantier précédent).
  */
 
-export type StudioSectionKey = "hero" | "portfolioPreview" | "about" | "contactCta";
+export type StudioSectionKey =
+  | "hero"
+  | "portfolioPreview"
+  | "testimonials"
+  | "about"
+  | "services"
+  | "contactCta";
 
-export const STUDIO_SECTION_KEYS: StudioSectionKey[] = ["hero", "portfolioPreview", "about", "contactCta"];
+export const STUDIO_SECTION_KEYS: StudioSectionKey[] = [
+  "hero",
+  "portfolioPreview",
+  "testimonials",
+  "about",
+  "services",
+  "contactCta",
+];
 
 /** Contenu propre à chaque section, qui voyage avec elle quand on réordonne (voir
  * `reorderStudioSections`) — pas de forme commune imposée, chaque clé lit ses propres
- * champs dans `getSectionData`. */
+ * champs dans `getSectionData`/`getSectionItems`. `data` porte les champs scalaires (ex:
+ * titre/sous-titre du hero) ; `items` porte les listes (30/12/2026 : avis pour
+ * "testimonials", prestations pour "services" — sans tarif, demande explicite d'Adriel). */
 export interface StudioPageSection {
   key: StudioSectionKey;
   enabled: boolean;
   data: Record<string, string>;
+  items: Array<Record<string, string>>;
 }
 
 export const DEFAULT_STUDIO_SECTIONS: StudioPageSection[] = STUDIO_SECTION_KEYS.map((key) => ({
   key,
-  enabled: true,
+  // "testimonials"/"services" (30/12/2026) démarrent désactivés par défaut : un studio
+  // existant n'a encore aucun avis/prestation saisi, autant ne pas afficher un bloc vide
+  // tant qu'il n'a rien ajouté (contrairement aux 4 sections historiques, déjà actives).
+  enabled: key !== "testimonials" && key !== "services",
   data: {},
+  items: [],
 }));
 
 function isValidSection(s: unknown): s is StudioPageSection {
@@ -44,12 +64,19 @@ function isValidSection(s: unknown): s is StudioPageSection {
   );
 }
 
+function defaultEnabledFor(key: StudioSectionKey): boolean {
+  return DEFAULT_STUDIO_SECTIONS.find((s) => s.key === key)?.enabled ?? true;
+}
+
 /** Lit `Page.sections` (valeur brute venant de la base, forme libre) et renvoie toujours un
- * tableau complet et valide : les 4 sections connues, dans un ordre défini, avec `enabled`
- * et `data`. Toute entrée invalide/inconnue est ignorée ; toute section manquante est
- * ajoutée à la fin (activée, données vides) — utile aussi si une 5e section est ajoutée plus
- * tard : les studios qui ont déjà personnalisé leur ordre la verront apparaître à la fin
- * plutôt que de planter ou de la faire disparaître. */
+ * tableau complet et valide : les sections connues, dans un ordre défini, avec `enabled`,
+ * `data` et `items`. Toute entrée invalide/inconnue est ignorée ; toute section manquante
+ * est ajoutée à la fin avec SON activation par défaut (voir `defaultEnabledFor` — utile
+ * notamment pour "testimonials"/"services", ajoutées le 30/12/2026 : un studio qui avait
+ * déjà personnalisé son ordre avant leur existence les voit apparaître désactivées, pas
+ * affichées vides) — utile aussi pour une future section : les studios qui ont déjà
+ * personnalisé leur ordre la verront apparaître à la fin plutôt que de planter ou de la
+ * faire disparaître. */
 export function normalizeStudioSections(raw: unknown): StudioPageSection[] {
   const valid = Array.isArray(raw) ? raw.filter(isValidSection) : [];
   if (valid.length === 0) {
@@ -71,15 +98,30 @@ export function normalizeStudioSections(raw: unknown): StudioPageSection[] {
   const present = new Set(valid.map((s) => s.key));
   const missing = STUDIO_SECTION_KEYS.filter((k) => !present.has(k)).map((key) => ({
     key,
-    enabled: true,
+    enabled: defaultEnabledFor(key),
     data: {},
+    items: [],
   }));
-  return [...valid.map((s) => ({ key: s.key, enabled: s.enabled !== false, data: s.data || {} })), ...missing];
+  return [
+    ...valid.map((s) => ({
+      key: s.key,
+      enabled: s.enabled !== false,
+      data: s.data || {},
+      items: Array.isArray(s.items) ? s.items : [],
+    })),
+    ...missing,
+  ];
 }
 
 /** Données de la section `key` (ex: titre/sous-titre du hero), ou `{}` si absente. */
 export function getSectionData(sections: StudioPageSection[], key: StudioSectionKey): Record<string, string> {
   return sections.find((s) => s.key === key)?.data || {};
+}
+
+/** Liste d'éléments de la section `key` (avis pour "testimonials", prestations pour
+ * "services"), ou `[]` si absente/vide. */
+export function getSectionItems(sections: StudioPageSection[], key: StudioSectionKey): Array<Record<string, string>> {
+  return sections.find((s) => s.key === key)?.items || [];
 }
 
 /** Remplace (en la fusionnant) la `data` de la section `key`, sans toucher à l'ordre ni à
@@ -94,9 +136,22 @@ export function setSectionData(
   return next.map((s) => (s.key === key ? { ...s, data: { ...s.data, ...data } } : s));
 }
 
+/** Remplace (intégralement, pas fusionné) la liste `items` de la section `key` — une liste
+ * d'avis/prestations se réécrit en bloc depuis l'éditeur (ajout/suppression/réordonnancement
+ * d'éléments), contrairement à `data` qui se fusionne champ par champ. */
+export function setSectionItems(
+  sections: StudioPageSection[],
+  key: StudioSectionKey,
+  items: Array<Record<string, string>>
+): StudioPageSection[] {
+  const next = normalizeStudioSections(sections);
+  return next.map((s) => (s.key === key ? { ...s, items } : s));
+}
+
 /** Remplace l'ordre et l'état `enabled` des sections (envoyé par l'éditeur "Disposition de
- * la page") tout en conservant la `data` déjà enregistrée pour chaque clé — on ne reçoit du
- * client que `{key, enabled}[]`, jamais le contenu, donc il ne faut surtout pas l'écraser. */
+ * la page") tout en conservant la `data`/`items` déjà enregistrés pour chaque clé — on ne
+ * reçoit du client que `{key, enabled}[]`, jamais le contenu, donc il ne faut surtout pas
+ * l'écraser. */
 export function reorderStudioSections(
   current: StudioPageSection[],
   order: { key: StudioSectionKey; enabled: boolean }[]
@@ -109,14 +164,24 @@ export function reorderStudioSections(
     if (seen.has(o.key)) continue;
     seen.add(o.key);
     const existing = byKey.get(o.key);
-    reordered.push({ key: o.key, enabled: o.enabled !== false, data: existing?.data || {} });
+    reordered.push({
+      key: o.key,
+      enabled: o.enabled !== false,
+      data: existing?.data || {},
+      items: existing?.items || [],
+    });
   }
   // Toute clé connue absente de `order` (ex: nouvelle section ajoutée après coup) est
   // ajoutée à la fin plutôt que perdue.
   for (const key of STUDIO_SECTION_KEYS) {
     if (!seen.has(key)) {
       const existing = byKey.get(key);
-      reordered.push({ key, enabled: existing?.enabled ?? true, data: existing?.data || {} });
+      reordered.push({
+        key,
+        enabled: existing?.enabled ?? defaultEnabledFor(key),
+        data: existing?.data || {},
+        items: existing?.items || [],
+      });
     }
   }
   return reordered;
@@ -152,7 +217,9 @@ export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
     sections: [
       { key: "hero", enabled: true },
       { key: "portfolioPreview", enabled: true },
+      { key: "testimonials", enabled: false },
       { key: "about", enabled: true },
+      { key: "services", enabled: false },
       { key: "contactCta", enabled: true },
     ],
   },
@@ -162,6 +229,8 @@ export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
       { key: "hero", enabled: true },
       { key: "about", enabled: true },
       { key: "portfolioPreview", enabled: true },
+      { key: "testimonials", enabled: false },
+      { key: "services", enabled: false },
       { key: "contactCta", enabled: true },
     ],
   },
@@ -170,6 +239,8 @@ export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
     sections: [
       { key: "hero", enabled: true },
       { key: "portfolioPreview", enabled: true },
+      { key: "testimonials", enabled: false },
+      { key: "services", enabled: false },
       { key: "contactCta", enabled: true },
       { key: "about", enabled: true },
     ],
@@ -180,6 +251,8 @@ export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
       { key: "hero", enabled: true },
       { key: "portfolioPreview", enabled: true },
       { key: "about", enabled: false },
+      { key: "testimonials", enabled: false },
+      { key: "services", enabled: false },
       { key: "contactCta", enabled: false },
     ],
   },

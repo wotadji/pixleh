@@ -110,6 +110,123 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
     };
   });
 
+  // Section "À propos" : UNE structure par template (30/12/2026, retour d'Adriel : les 4
+  // templates ne doivent pas se contenter de réordonner/recolorer le même bloc figé) —
+  // "classic" (texte gauche / photo droite, comportement historique inchangé), "editorial"
+  // (bandeau photo pleine largeur en haut, texte centré en dessous, esprit "intro de
+  // magazine"), "bold" (photo en fond plein cadre avec surimpression sombre, texte centré
+  // par-dessus — dramatique, assorti au hero/portfolio "bold"), "minimal" (aucune photo,
+  // texte seul centré, très aéré — cohérent avec le reste de ce template, délibérément
+  // sobre). Les réseaux sociaux (Instagram/Facebook) restent affichés dans les 4 cas.
+  function renderAbout() {
+    if (!studio) return null;
+    if (!studio.settings?.aboutTitle && !studio.settings?.aboutBody && !studio.logoUrl) return null;
+    const title = studio.settings?.aboutTitle || `Pourquoi ${studio.name} ?`;
+    const body = studio.settings?.aboutBody ? (
+      <div
+        className="leading-relaxed text-gray-700 [&_a]:underline [&_ol]:ml-5 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:ml-5 [&_ul]:list-disc"
+        dangerouslySetInnerHTML={{ __html: studio.settings.aboutBody }}
+      />
+    ) : null;
+    const socialLinks = (studio.settings?.instagramUrl || studio.settings?.facebookUrl) ? (
+      <>
+        {studio.settings?.instagramUrl && (
+          <a
+            href={studio.settings.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors hover:bg-gray-200"
+          >
+            <IconInstagram />
+          </a>
+        )}
+        {studio.settings?.facebookUrl && (
+          <a
+            href={studio.settings.facebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Facebook"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors hover:bg-gray-200"
+          >
+            <IconFacebook />
+          </a>
+        )}
+      </>
+    ) : null;
+
+    if (template.id === "editorial") {
+      return (
+        <section id="about" className="border-t border-gray-100">
+          {studio.logoUrl && (
+            <div className="relative aspect-[21/9] w-full overflow-hidden bg-gray-100">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={studio.logoUrl} alt={studio.name} className="h-full w-full object-cover" />
+            </div>
+          )}
+          <div className="mx-auto max-w-2xl px-6 py-16 text-center">
+            <h2 className={style.heading}>{title}</h2>
+            {body && <div className="mt-6 space-y-4">{body}</div>}
+            {socialLinks && <div className="mt-5 flex justify-center gap-3">{socialLinks}</div>}
+          </div>
+        </section>
+      );
+    }
+
+    if (template.id === "bold") {
+      return (
+        <section id="about" className="relative overflow-hidden border-t border-gray-100 bg-gray-900">
+          {studio.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={studio.logoUrl}
+              alt={studio.name}
+              className="absolute inset-0 h-full w-full object-cover opacity-50"
+            />
+          )}
+          <div className="relative mx-auto max-w-2xl px-6 py-24 text-center">
+            <h2 className="font-sans text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">{title}</h2>
+            {body && <div className="mt-6 space-y-4 text-gray-100 [&_a]:text-white">{body}</div>}
+            {socialLinks && <div className="mt-5 flex justify-center gap-3 [&_a]:bg-white/10 [&_a]:text-white [&_a]:hover:bg-white/20">{socialLinks}</div>}
+          </div>
+        </section>
+      );
+    }
+
+    if (template.id === "minimal") {
+      return (
+        <section id="about" className="border-t border-gray-100 bg-white">
+          <div className="mx-auto max-w-xl px-6 py-20 text-center">
+            <h2 className="font-sans text-sm font-light uppercase tracking-[0.25em] text-gray-900">{title}</h2>
+            {body && <div className="mt-6 space-y-4 text-sm font-light text-gray-600">{body}</div>}
+            {socialLinks && <div className="mt-6 flex justify-center gap-3">{socialLinks}</div>}
+          </div>
+        </section>
+      );
+    }
+
+    // "classic" (défaut/historique) — inchangé.
+    return (
+      <section id="about" className="border-t border-gray-100">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-2 md:gap-16">
+          <div>
+            <h2 className={style.heading}>{title}</h2>
+            {body && <div className="mt-6 space-y-4">{body}</div>}
+            {socialLinks && <div className="mt-4 flex justify-end gap-3">{socialLinks}</div>}
+          </div>
+          {studio.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={studio.logoUrl}
+              alt={studio.name}
+              className="aspect-[4/5] w-full rounded-lg object-cover md:aspect-auto md:h-[560px]"
+            />
+          )}
+        </div>
+      </section>
+    );
+  }
+
   // Un rendu par clé de section connue (voir StudioSectionKey) — null si la section n'a
   // rien à montrer (ex: "à propos" totalement vide). "contactCta" a toujours un rendu grâce
   // à ses valeurs par défaut ci-dessous : contrairement aux autres, un studio qui n'a encore
@@ -118,7 +235,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
   const sectionContent: Record<string, React.ReactNode> = {
     hero: (
       <>
-        <HeroCarousel slides={carouselSlides} />
+        <HeroCarousel slides={carouselSlides} variant={template.id} />
         {heroData.subtitle && (
           <section className="mx-auto max-w-4xl px-6 pt-16 text-center">
             <p className="text-lg text-gray-600">{heroData.subtitle}</p>
@@ -131,65 +248,10 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
         galleries={galleryItems}
         ctaHref={`/s/${studio.slug}/portfolio`}
         ctaLabel="Voir le portfolio complet"
+        variant={template.id}
       />
     ),
-    about:
-      studio.settings?.aboutTitle || studio.settings?.aboutBody || studio.logoUrl ? (
-        // Section "À propos" : photo à droite, texte à gauche — pensée pour que le site
-        // studio reste "one-page" (on descend jusqu'ici plutôt que de changer de page). La
-        // photo réutilise le logo/photo de profil du studio (voir Réglages > Profil, avec
-        // son outil de recadrage) ; le texte vient de aboutTitle/aboutBody (StudioSettings),
-        // aboutBody étant du HTML saisi via l'éditeur enrichi.
-        <section id="about" className="border-t border-gray-100">
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-2 md:gap-16">
-            <div>
-              <h2 className={style.heading}>
-                {studio.settings?.aboutTitle || `Pourquoi ${studio.name} ?`}
-              </h2>
-              {studio.settings?.aboutBody && (
-                <div
-                  className="mt-6 space-y-4 leading-relaxed text-gray-700 [&_a]:underline [&_ol]:ml-5 [&_ol]:list-decimal [&_p]:mb-4 [&_ul]:ml-5 [&_ul]:list-disc"
-                  dangerouslySetInnerHTML={{ __html: studio.settings.aboutBody }}
-                />
-              )}
-              {(studio.settings?.instagramUrl || studio.settings?.facebookUrl) && (
-                <div className="mt-4 flex justify-end gap-3">
-                  {studio.settings?.instagramUrl && (
-                    <a
-                      href={studio.settings.instagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Instagram"
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors hover:bg-gray-200"
-                    >
-                      <IconInstagram />
-                    </a>
-                  )}
-                  {studio.settings?.facebookUrl && (
-                    <a
-                      href={studio.settings.facebookUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Facebook"
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors hover:bg-gray-200"
-                    >
-                      <IconFacebook />
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-            {studio.logoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={studio.logoUrl}
-                alt={studio.name}
-                className="aspect-[4/5] w-full rounded-lg object-cover md:aspect-auto md:h-[560px]"
-              />
-            )}
-          </div>
-        </section>
-      ) : null,
+    about: renderAbout(),
     // Appel à l'action / contact (nouveau, 29/12/2026) — jusqu'ici les coordonnées de
     // contact saisies dans Réglages > Site vitrine (contactEmail/contactPhone) n'étaient
     // affichées nulle part sur la page publique ; cette section leur donne enfin une place,
