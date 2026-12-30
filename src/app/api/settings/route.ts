@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { requireStudioSession, AccessError } from "@/lib/access";
 import { parseBookingHours, type BookingHours } from "@/lib/bookingHours";
+import { normalizeStudioSections, setSectionData, reorderStudioSections, type StudioSectionKey } from "@/lib/studioSitePage";
 
 export async function GET() {
   try {
@@ -59,8 +61,15 @@ export async function GET() {
 
     // session.user.name/email sont relus depuis la base à chaque session (voir auth.ts) :
     // pas besoin d'une requête séparée, ils sont déjà à jour.
+    // Disposition de la page d'accueil du site vitrine (ordre + activation des sections,
+    // voir src/lib/studioSitePage.ts) — toujours renvoyée sous forme normalisée (4 sections
+    // connues, jamais l'ancienne forme figée [{type:"hero"},{type:"gallery-grid"}]) pour que
+    // le dashboard n'ait jamais à connaître l'ancien format.
+    const siteSections = normalizeStudioSections(studio?.pages?.[0]?.sections);
+
     return NextResponse.json({
       studio: studioWithBilling,
+      siteSections,
       user: { name: session.user.name, email: session.user.email },
     });
   } catch (e) {
@@ -149,19 +158,50 @@ export async function PATCH(req: Request) {
       await prisma.$executeRaw`UPDATE "StudioSettings" SET "bookingHours" = ${JSON.stringify(normalized)}::jsonb WHERE "studioId" = ${session.user.studioId}`;
     }
 
-    if (body.heroTitle !== undefined || body.heroSubtitle !== undefined) {
+    // Contenu et disposition de la page d'accueil du site vitrine (hero, aperçu portfolio,
+    // à propos, appel à l'action) — voir src/lib/studioSitePage.ts. Les 3 groupes de champs
+    // ci-dessous (texte du hero, texte du CTA, réordonnancement) partagent la même ligne
+    // `Page` et doivent donc se FUSIONNER plutôt que s'écraser : on charge la ligne une seule
+    // fois, on applique chaque changement présent dans `body` par-dessus, puis on enregistre.
+    const touchesSiteSections =
+      body.heroTitle !== undefined ||
+      body.heroSubtitle !== undefined ||
+      body.ctaTitle !== undefined ||
+      body.ctaSubtitle !== undefined ||
+      body.ctaButtonLabel !== undefined ||
+      body.siteSections !== undefined;
+    if (touchesSiteSections) {
       const existing = await prisma.page.findUnique({
         where: { studioId_slug: { studioId: session.user.studioId, slug: "" } },
       });
-      const sections = [
-        { type: "hero", title: body.heroTitle ?? "", subtitle: body.heroSubtitle ?? "" },
-        { type: "gallery-grid" },
-      ];
+      let sections = normalizeStudioSections(existing?.sections);
+      if (body.heroTitle !== undefined || body.heroSubtitle !== undefined) {
+        const data: Record<string, string> = {};
+        if (body.heroTitle !== undefined) data.title = String(body.heroTitle);
+        if (body.heroSubtitle !== undefined) data.subtitle = String(body.heroSubtitle);
+        sections = setSectionData(sections, "hero", data);
+      }
+      if (body.ctaTitle !== undefined || body.ctaSubtitle !== undefined || body.ctaButtonLabel !== undefined) {
+        const data: Record<string, string> = {};
+        if (body.ctaTitle !== undefined) data.title = String(body.ctaTitle);
+        if (body.ctaSubtitle !== undefined) data.subtitle = String(body.ctaSubtitle);
+        if (body.ctaButtonLabel !== undefined) data.buttonLabel = String(body.ctaButtonLabel);
+        sections = setSectionData(sections, "contactCta", data);
+      }
+      if (Array.isArray(body.siteSections)) {
+        const order = body.siteSections
+          .filter((s: unknown): s is { key: StudioSectionKey; enabled?: boolean } => !!s && typeof s === "object")
+          .map((s: { key: StudioSectionKey; enabled?: boolean }) => ({ key: s.key, enabled: s.enabled !== false }));
+        sections = reorderStudioSections(sections, order);
+      }
+      // Prisma type `Json` comme un objet indexable par defaut ; un tableau est une
+      // valeur JSON valide mais pas une `InputJsonObject`, d'ou ce cast explicite.
+      const sectionsJson = sections as unknown as Prisma.InputJsonValue;
       if (existing) {
-        await prisma.page.update({ where: { id: existing.id }, data: { sections } });
+        await prisma.page.update({ where: { id: existing.id }, data: { sections: sectionsJson } });
       } else {
         await prisma.page.create({
-          data: { studioId: session.user.studioId, type: "HOME", slug: "", title: "Accueil", sections },
+          data: { studioId: session.user.studioId, type: "HOME", slug: "", title: "Accueil", sections: sectionsJson },
         });
       }
     }

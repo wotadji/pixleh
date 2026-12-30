@@ -1,15 +1,12 @@
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PortfolioGrid, type PortfolioGalleryItem } from "@/components/public-site/PortfolioGrid";
 import { HeroCarousel, type HeroCarouselSlide } from "@/components/public-site/HeroCarousel";
+import { normalizeStudioSections, getSectionData } from "@/lib/studioSitePage";
 
 export const dynamic = "force-dynamic";
-
-interface HeroSection {
-  type: "hero";
-  title?: string;
-  subtitle?: string;
-}
 
 export default async function PublicHomePage({ params }: { params: { studioSlug: string } }) {
   const studio = await prisma.studio.findUnique({
@@ -62,12 +59,16 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
     });
   }
 
-  const homePage = studio.pages[0];
-  const hero = (homePage?.sections as unknown as HeroSection[])?.find((s) => s.type === "hero");
+  // Disposition de la page (ordre + activation de chaque section) — chantier "CMS site
+  // vitrine photographe", 29/12/2026. Voir src/lib/studioSitePage.ts : `normalizeStudioSections`
+  // retombe sur l'ordre historique (hero, portfolio, à propos, CTA — tous activés) tant que le
+  // studio n'a rien personnalisé depuis Réglages > Site vitrine > Disposition de la page.
+  const sections = normalizeStudioSections(studio.pages[0]?.sections);
+  const heroData = getSectionData(sections, "hero");
+  const ctaData = getSectionData(sections, "contactCta");
 
-  // Carrousel configuré dans Réglages > Carrousel — voir HeroCarousel. Affiché tout en
-  // haut de la page d'accueil, juste sous le header (défini dans layout.tsx). Le champ
-  // est un Json libre en base, on le valide donc avant de le passer au composant.
+  // Carrousel configuré dans Réglages > Carrousel — voir HeroCarousel. Le champ est un Json
+  // libre en base, on le valide donc avant de le passer au composant.
   const carouselSlides: HeroCarouselSlide[] = Array.isArray(studio.settings?.carouselSlides)
     ? (studio.settings!.carouselSlides as unknown as HeroCarouselSlide[]).filter(
         (s) => s && typeof s === "object" && typeof s.id === "string"
@@ -95,28 +96,36 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
     };
   });
 
-  return (
-    <div>
-      <HeroCarousel slides={carouselSlides} />
-
-      {hero?.subtitle && (
-        <section className="mx-auto max-w-4xl px-6 pt-16 text-center">
-          <p className="text-lg text-gray-600">{hero.subtitle}</p>
-        </section>
-      )}
-
+  // Un rendu par clé de section connue (voir StudioSectionKey) — null si la section n'a
+  // rien à montrer (ex: "à propos" totalement vide). "contactCta" a toujours un rendu grâce
+  // à ses valeurs par défaut ci-dessous : contrairement aux autres, un studio qui n'a encore
+  // rien configuré voit quand même un appel à l'action complet, comme sur les sites
+  // concurrents envoyés en référence par Adriel (29/12/2026).
+  const sectionContent: Record<string, React.ReactNode> = {
+    hero: (
+      <>
+        <HeroCarousel slides={carouselSlides} />
+        {heroData.subtitle && (
+          <section className="mx-auto max-w-4xl px-6 pt-16 text-center">
+            <p className="text-lg text-gray-600">{heroData.subtitle}</p>
+          </section>
+        )}
+      </>
+    ),
+    portfolioPreview: (
       <PortfolioGrid
         galleries={galleryItems}
         ctaHref={`/s/${studio.slug}/portfolio`}
         ctaLabel="Voir le portfolio complet"
       />
-
-      {/* Section "À propos" : photo à droite, texte à gauche — pensée pour que le site
-          studio reste "one-page" (on descend jusqu'ici plutôt que de changer de page).
-          La photo réutilise le logo/photo de profil du studio (voir Réglages > Profil,
-          avec son outil de recadrage) ; le texte vient de aboutTitle/aboutBody
-          (StudioSettings), aboutBody étant du HTML saisi via l'éditeur enrichi. */}
-      {(studio.settings?.aboutTitle || studio.settings?.aboutBody || studio.logoUrl) && (
+    ),
+    about:
+      studio.settings?.aboutTitle || studio.settings?.aboutBody || studio.logoUrl ? (
+        // Section "À propos" : photo à droite, texte à gauche — pensée pour que le site
+        // studio reste "one-page" (on descend jusqu'ici plutôt que de changer de page). La
+        // photo réutilise le logo/photo de profil du studio (voir Réglages > Profil, avec
+        // son outil de recadrage) ; le texte vient de aboutTitle/aboutBody (StudioSettings),
+        // aboutBody étant du HTML saisi via l'éditeur enrichi.
         <section id="about" className="border-t border-gray-100">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-2 md:gap-16">
             <div>
@@ -166,7 +175,36 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
             )}
           </div>
         </section>
-      )}
+      ) : null,
+    // Appel à l'action / contact (nouveau, 29/12/2026) — jusqu'ici les coordonnées de
+    // contact saisies dans Réglages > Site vitrine (contactEmail/contactPhone) n'étaient
+    // affichées nulle part sur la page publique ; cette section leur donne enfin une place,
+    // avec un bouton vers la page de contact dédiée (/s/[slug]/contact, déjà existante).
+    contactCta: (
+      <section className="border-t border-gray-100 bg-gray-50">
+        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+          <h2 className="font-serif text-2xl font-bold sm:text-3xl">
+            {ctaData.title || "Envie de réserver une séance ?"}
+          </h2>
+          <p className="mt-3 text-gray-600">
+            {ctaData.subtitle || `Contactez ${studio.name} pour en discuter.`}
+          </p>
+          <Link
+            href={`/s/${studio.slug}/contact`}
+            className="mt-6 inline-block rounded-full bg-gray-900 px-8 py-3 text-sm uppercase tracking-widest text-white transition-colors hover:bg-gray-700"
+          >
+            {ctaData.buttonLabel || "Me contacter"}
+          </Link>
+        </div>
+      </section>
+    ),
+  };
+
+  return (
+    <div>
+      {sections
+        .filter((s) => s.enabled)
+        .map((s) => <Fragment key={s.key}>{sectionContent[s.key]}</Fragment>)}
     </div>
   );
 }

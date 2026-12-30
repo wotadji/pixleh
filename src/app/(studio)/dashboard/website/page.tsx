@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { PageSpinner } from "@/components/ui/Spinner";
+import {
+  DEFAULT_STUDIO_SECTIONS,
+  type StudioPageSection,
+  type StudioSectionKey,
+} from "@/lib/studioSitePage";
 
 interface StudioSettingsForm {
   heroTitle: string;
@@ -13,6 +18,9 @@ interface StudioSettingsForm {
   contactPhone: string;
   instagramUrl: string;
   facebookUrl: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
+  ctaButtonLabel: string;
 }
 
 export default function WebsiteSettingsPage() {
@@ -26,7 +34,14 @@ export default function WebsiteSettingsPage() {
     contactPhone: "",
     instagramUrl: "",
     facebookUrl: "",
+    ctaTitle: "",
+    ctaSubtitle: "",
+    ctaButtonLabel: "",
   });
+  // Disposition de la page (ordre + activation des sections, chantier "CMS site vitrine
+  // photographe", 29/12/2026) — voir src/lib/studioSitePage.ts. Initialisé à l'ordre par
+  // défaut tant que le GET n'a pas répondu, pour ne jamais afficher une liste vide.
+  const [sections, setSections] = useState<StudioPageSection[]>(DEFAULT_STUDIO_SECTIONS);
   const [studioSlug, setStudioSlug] = useState("");
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -39,16 +54,24 @@ export default function WebsiteSettingsPage() {
         const studio = d.studio;
         if (!studio) return;
         setStudioSlug(studio.slug);
-        const hero = studio.pages?.[0]?.sections?.find((s: { type: string }) => s.type === "hero");
+        if (Array.isArray(d.siteSections)) setSections(d.siteSections);
+        const sectionsSource: StudioPageSection[] = Array.isArray(d.siteSections)
+          ? d.siteSections
+          : DEFAULT_STUDIO_SECTIONS;
+        const hero = sectionsSource.find((s) => s.key === "hero")?.data || {};
+        const cta = sectionsSource.find((s) => s.key === "contactCta")?.data || {};
         setForm({
-          heroTitle: hero?.title || "",
-          heroSubtitle: hero?.subtitle || "",
+          heroTitle: hero.title || "",
+          heroSubtitle: hero.subtitle || "",
           aboutTitle: studio.settings?.aboutTitle || "",
           aboutBody: studio.settings?.aboutBody || "",
           contactEmail: studio.settings?.contactEmail || "",
           contactPhone: studio.settings?.contactPhone || "",
           instagramUrl: studio.settings?.instagramUrl || "",
           facebookUrl: studio.settings?.facebookUrl || "",
+          ctaTitle: cta.title || "",
+          ctaSubtitle: cta.subtitle || "",
+          ctaButtonLabel: cta.buttonLabel || "",
         });
       })
       .finally(() => setPageLoading(false));
@@ -56,18 +79,42 @@ export default function WebsiteSettingsPage() {
 
   if (pageLoading) return <PageSpinner />;
 
+  function moveSection(index: number, direction: -1 | 1) {
+    setSections((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function toggleSection(index: number) {
+    setSections((prev) => prev.map((s, i) => (i === index ? { ...s, enabled: !s.enabled } : s)));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     await fetch("/api/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({
+        ...form,
+        siteSections: sections.map((s) => ({ key: s.key, enabled: s.enabled })),
+      }),
     });
     setLoading(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
+
+  const sectionLabels: Record<StudioSectionKey, string> = {
+    hero: t("website.sectionHero"),
+    portfolioPreview: t("website.sectionPortfolioPreview"),
+    about: t("website.sectionAbout"),
+    contactCta: t("website.sectionContactCta"),
+  };
 
   return (
     <div className="max-w-2xl">
@@ -83,6 +130,53 @@ export default function WebsiteSettingsPage() {
           devient trois cartes avec en-tête, plus faciles à scanner. Champs/comportement
           inchangés. */}
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+        {/* Disposition de la page (29/12/2026) : reorder + activer/desactiver chaque
+            section de la page d'accueil, meme principe que le reordonnancement des sets
+            de galerie (boutons haut/bas) plutot qu'un glisser-deposer, pour rester simple
+            en v1. */}
+        <section className="card space-y-3">
+          <h2 className="font-serif text-base font-semibold text-gray-900">{t("website.layoutSection")}</h2>
+          <p className="text-sm text-gray-500">{t("website.layoutHint")}</p>
+          <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+            {sections.map((s, i) => (
+              <li key={s.key} className="flex items-center gap-3 px-3 py-2">
+                <div className="flex flex-col">
+                  <button
+                    type="button"
+                    disabled={i === 0}
+                    onClick={() => moveSection(i, -1)}
+                    aria-label="up"
+                    className="text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  >
+                    ▲
+                  </button>
+                  <button
+                    type="button"
+                    disabled={i === sections.length - 1}
+                    onClick={() => moveSection(i, 1)}
+                    aria-label="down"
+                    className="text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  >
+                    ▼
+                  </button>
+                </div>
+                <span className={`flex-1 text-sm ${s.enabled ? "text-gray-900" : "text-gray-400"}`}>
+                  {sectionLabels[s.key]}
+                </span>
+                <label className="relative inline-flex cursor-pointer items-center">
+                  <input
+                    type="checkbox"
+                    checked={s.enabled}
+                    onChange={() => toggleSection(i)}
+                    className="peer sr-only"
+                  />
+                  <div className="peer h-5 w-9 rounded-full bg-gray-200 transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-gray-900 peer-checked:after:translate-x-4" />
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section className="card space-y-3">
           <h2 className="font-serif text-base font-semibold text-gray-900">{t("website.homeSection")}</h2>
           <input
@@ -144,6 +238,33 @@ export default function WebsiteSettingsPage() {
               onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
             />
           </div>
+        </section>
+
+        {/* Appel a l'action / contact (29/12/2026) : jusqu'ici contactEmail/contactPhone
+            n'etaient affiches nulle part sur la page publique. Cette carte alimente la
+            nouvelle section "contactCta" de la page d'accueil (voir Page.sections) ; des
+            valeurs par defaut raisonnables s'appliquent cote public si ces champs restent
+            vides (voir page.tsx du site vitrine). */}
+        <section className="card space-y-3">
+          <h2 className="font-serif text-base font-semibold text-gray-900">{t("website.sectionContactCta")}</h2>
+          <input
+            placeholder={t("website.ctaTitle")}
+            className="input w-full"
+            value={form.ctaTitle}
+            onChange={(e) => setForm({ ...form, ctaTitle: e.target.value })}
+          />
+          <input
+            placeholder={t("website.ctaSubtitle")}
+            className="input w-full"
+            value={form.ctaSubtitle}
+            onChange={(e) => setForm({ ...form, ctaSubtitle: e.target.value })}
+          />
+          <input
+            placeholder={t("website.ctaButtonLabel")}
+            className="input w-full"
+            value={form.ctaButtonLabel}
+            onChange={(e) => setForm({ ...form, ctaButtonLabel: e.target.value })}
+          />
         </section>
 
         <div>
