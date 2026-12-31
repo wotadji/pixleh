@@ -243,6 +243,72 @@ export type StudioTemplateId =
   | "essa"
   | "eclat";
 
+/**
+ * Choix de mise en page INDÉPENDANT par bloc (31/12/2026, retour d'Adriel : "je veux
+ * choisir moi-même le type de carrousel, le type d'à propos... pour le moment c'est très
+ * rigide"). Un template reste un préréglage pratique (il fixe `layoutVariant`, qui sert de
+ * valeur par défaut), mais le photographe peut ensuite surcharger CHAQUE bloc
+ * indépendamment — l'un n'empêche pas l'autre, exactement comme choisir un thème WordPress
+ * n'empêche pas de changer la mise en page d'un widget précis ensuite. La surcharge est
+ * stockée dans `data.layout` de la section concernée (hero/portfolioPreview/about) ; `""`
+ * ou une valeur invalide retombe sur le réglage du template.
+ */
+export type StudioAboutLayout = "textLeft" | "textRight" | "stacked" | "overlay" | "textOnly";
+
+export const STUDIO_ABOUT_LAYOUTS: StudioAboutLayout[] = ["textLeft", "textRight", "stacked", "overlay", "textOnly"];
+
+function isStudioLayoutVariant(v: unknown): v is StudioLayoutVariant {
+  return typeof v === "string" && (STUDIO_LAYOUT_VARIANTS as string[]).includes(v);
+}
+
+function isStudioAboutLayout(v: unknown): v is StudioAboutLayout {
+  return typeof v === "string" && (STUDIO_ABOUT_LAYOUTS as string[]).includes(v);
+}
+
+/** Mise en page "à propos" par défaut pour chaque famille de template, tant que le
+ * photographe n'a pas choisi la sienne explicitement. */
+const DEFAULT_ABOUT_LAYOUT_FOR_VARIANT: Record<StudioLayoutVariant, StudioAboutLayout> = {
+  classic: "textLeft",
+  editorial: "stacked",
+  bold: "overlay",
+  minimal: "textOnly",
+  gallery: "textOnly",
+  coverflow: "overlay",
+};
+
+/** Style du carrousel hero réellement utilisé : la surcharge du bloc si elle existe
+ * (`data.layout` de la section "hero"), sinon la famille du template. */
+export function resolveHeroStyle(
+  sections: StudioPageSection[],
+  templateLayoutVariant: StudioLayoutVariant
+): StudioLayoutVariant {
+  const override = getSectionData(sections, "hero").layout;
+  return isStudioLayoutVariant(override) ? override : templateLayoutVariant;
+}
+
+/** Style de grille portfolio réellement utilisé : la surcharge du bloc si elle existe
+ * (`data.layout` de la section "portfolioPreview"), sinon la famille du template. "coverflow"
+ * n'a pas de rendu de grille dédié (PortfolioGrid retombe sur "classic") — exclu de la
+ * liste proposée au choix dans le dashboard. */
+export function resolvePortfolioStyle(
+  sections: StudioPageSection[],
+  templateLayoutVariant: StudioLayoutVariant
+): StudioLayoutVariant {
+  const override = getSectionData(sections, "portfolioPreview").layout;
+  return isStudioLayoutVariant(override) ? override : templateLayoutVariant;
+}
+
+/** Mise en page "à propos" réellement utilisée : la surcharge du bloc si elle existe
+ * (`data.layout` de la section "about"), sinon celle associée par défaut à la famille du
+ * template (voir `DEFAULT_ABOUT_LAYOUT_FOR_VARIANT`). */
+export function resolveAboutLayout(
+  sections: StudioPageSection[],
+  templateLayoutVariant: StudioLayoutVariant
+): StudioAboutLayout {
+  const override = getSectionData(sections, "about").layout;
+  return isStudioAboutLayout(override) ? override : DEFAULT_ABOUT_LAYOUT_FOR_VARIANT[templateLayoutVariant];
+}
+
 export const STUDIO_TEMPLATE_IDS: StudioTemplateId[] = [
   "morgan",
   "jennifer",

@@ -1,6 +1,12 @@
 "use client";
 
-import { STUDIO_TEMPLATES, type StudioSectionKey, type StudioTemplateId, type StudioLayoutVariant } from "@/lib/studioSitePage";
+import {
+  STUDIO_TEMPLATES,
+  type StudioSectionKey,
+  type StudioTemplateId,
+  type StudioLayoutVariant,
+  type StudioAboutLayout,
+} from "@/lib/studioSitePage";
 
 /**
  * Aperçu miniature d'un template dans Dashboard > Site vitrine > Choisir un template
@@ -76,15 +82,39 @@ export function TemplatePreview({
   templateId,
   studioName,
   brandColor,
+  heroStyle,
+  portfolioStyle,
+  aboutLayout,
 }: {
   templateId: StudioTemplateId;
   studioName?: string;
   brandColor?: string | null;
+  /** Surcharge indépendante par bloc (31/12/2026, retour d'Adriel : "je veux choisir
+   * moi-même le type de carrousel, le type d'à propos...") -- si fournie, prime sur le
+   * `layoutVariant` du template pour CE bloc seulement, pour que l'aperçu ne mente jamais
+   * sur le rendu réel même quand un bloc a été personnalisé indépendamment du template
+   * affiché. Omis (hors survol d'un autre template dans la liste) : retombe sur le
+   * layoutVariant du template. */
+  heroStyle?: StudioLayoutVariant;
+  portfolioStyle?: StudioLayoutVariant;
+  aboutLayout?: StudioAboutLayout;
 }) {
   const template = STUDIO_TEMPLATES[templateId];
   const layoutVariant = template.layoutVariant;
   const compact = getCompactStyles(layoutVariant, brandColor);
   const name = studioName?.trim() || "Votre studio";
+  const effectiveHeroStyle = heroStyle ?? layoutVariant;
+  const effectivePortfolioStyle = portfolioStyle ?? layoutVariant;
+  const effectiveAboutFamily: StudioLayoutVariant =
+    aboutLayout === "stacked"
+      ? "editorial"
+      : aboutLayout === "overlay"
+        ? "bold"
+        : aboutLayout === "textOnly"
+          ? "minimal"
+          : aboutLayout === "textLeft" || aboutLayout === "textRight"
+            ? "classic"
+            : layoutVariant;
 
   // Hero/portfolio/à-propos : une structure différente par template (30/12/2026), reflet
   // compact des vraies variantes de HeroCarousel/PortfolioGrid/page.tsx — l'aperçu ne doit

@@ -9,6 +9,8 @@ import {
   reorderStudioSections,
   applyTemplate,
   STUDIO_TEMPLATE_IDS,
+  STUDIO_LAYOUT_VARIANTS,
+  STUDIO_ABOUT_LAYOUTS,
   type StudioSectionKey,
   type StudioTemplateId,
 } from "@/lib/studioSitePage";
@@ -180,7 +182,10 @@ export async function PATCH(req: Request) {
       body.ctaSubtitle !== undefined ||
       body.ctaButtonLabel !== undefined ||
       body.siteSections !== undefined ||
-      body.siteTemplateId !== undefined;
+      body.siteTemplateId !== undefined ||
+      body.heroLayout !== undefined ||
+      body.portfolioLayout !== undefined ||
+      body.aboutLayout !== undefined;
     if (touchesSiteSections) {
       const existing = await prisma.page.findUnique({
         where: { studioId_slug: { studioId: session.user.studioId, slug: "" } },
@@ -206,6 +211,24 @@ export async function PATCH(req: Request) {
         if (body.ctaSubtitle !== undefined) data.subtitle = String(body.ctaSubtitle);
         if (body.ctaButtonLabel !== undefined) data.buttonLabel = String(body.ctaButtonLabel);
         sections = setSectionData(sections, "contactCta", data);
+      }
+      // Style indépendant par bloc (31/12/2026, retour d'Adriel : "je veux choisir
+      // moi-même le type de carrousel, le type d'à propos...") — surcharge le préréglage du
+      // template pour CE bloc seulement, voir resolveHeroStyle/resolvePortfolioStyle/
+      // resolveAboutLayout dans studioSitePage.ts. Une valeur absente/invalide est ignorée
+      // (on ne sait pas écrire une chaîne vide "pour revenir au template" autrement : le
+      // studio choisit alors de nouveau le template pour réinitialiser).
+      if (typeof body.heroLayout === "string" && (STUDIO_LAYOUT_VARIANTS as string[]).includes(body.heroLayout)) {
+        sections = setSectionData(sections, "hero", { layout: body.heroLayout });
+      }
+      if (
+        typeof body.portfolioLayout === "string" &&
+        (STUDIO_LAYOUT_VARIANTS as string[]).includes(body.portfolioLayout)
+      ) {
+        sections = setSectionData(sections, "portfolioPreview", { layout: body.portfolioLayout });
+      }
+      if (typeof body.aboutLayout === "string" && (STUDIO_ABOUT_LAYOUTS as string[]).includes(body.aboutLayout)) {
+        sections = setSectionData(sections, "about", { layout: body.aboutLayout });
       }
       if (Array.isArray(body.siteSections)) {
         const order = body.siteSections

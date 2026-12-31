@@ -7,9 +7,16 @@ import {
   DEFAULT_STUDIO_SECTIONS,
   STUDIO_TEMPLATE_IDS,
   STUDIO_TEMPLATES,
+  STUDIO_LAYOUT_VARIANTS,
+  STUDIO_ABOUT_LAYOUTS,
+  resolveHeroStyle,
+  resolvePortfolioStyle,
+  resolveAboutLayout,
   type StudioPageSection,
   type StudioSectionKey,
   type StudioTemplateId,
+  type StudioLayoutVariant,
+  type StudioAboutLayout,
 } from "@/lib/studioSitePage";
 import { TemplatePreview } from "@/components/studio/TemplatePreview";
 import { RichTextEditor } from "@/components/studio/RichTextEditor";
@@ -27,6 +34,37 @@ interface StudioSettingsForm {
   ctaSubtitle: string;
   ctaButtonLabel: string;
 }
+
+// Libellés des styles par bloc (31/12/2026) -- noms descriptifs courts, pas encore
+// traduits par locale (comme STUDIO_TEMPLATES.name, voir studioSitePage.ts) : à
+// internationaliser si besoin plus tard, la priorité immédiate était la flexibilité du
+// choix, pas les 6 langues pour 16 libellés.
+const HERO_STYLE_OPTIONS: { value: StudioLayoutVariant; label: string }[] = [
+  { value: "classic", label: "Classique" },
+  { value: "editorial", label: "Éditorial" },
+  { value: "bold", label: "Affirmé" },
+  { value: "minimal", label: "Minimal" },
+  { value: "gallery", label: "Galerie" },
+  { value: "coverflow", label: "Éventail" },
+];
+
+// "coverflow" n'a pas de rendu de grille dédié (PortfolioGrid retombe sur "classic") --
+// exclu ici pour ne pas proposer un choix qui ne changerait rien visuellement.
+const PORTFOLIO_STYLE_OPTIONS: { value: StudioLayoutVariant; label: string }[] = [
+  { value: "classic", label: "Classique" },
+  { value: "editorial", label: "Éditorial" },
+  { value: "bold", label: "Affirmé" },
+  { value: "minimal", label: "Minimal" },
+  { value: "gallery", label: "Galerie" },
+];
+
+const ABOUT_LAYOUT_OPTIONS: { value: StudioAboutLayout; label: string }[] = [
+  { value: "textLeft", label: "Texte à gauche" },
+  { value: "textRight", label: "Texte à droite" },
+  { value: "stacked", label: "Bandeau + texte" },
+  { value: "overlay", label: "Photo en fond" },
+  { value: "textOnly", label: "Texte seul" },
+];
 
 export default function WebsiteSettingsPage() {
   const { t } = useLanguage();
@@ -59,6 +97,25 @@ export default function WebsiteSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
+  // Style indépendant par bloc (31/12/2026, retour d'Adriel : "je veux choisir moi-même le
+  // type de carrousel, le type d'à propos... pour le moment c'est très rigide") — le
+  // template choisi plus haut ne fixe qu'un point de départ par défaut (voir
+  // resolveHeroStyle/resolvePortfolioStyle/resolveAboutLayout) ; chacun de ces 3 réglages
+  // s'enregistre immédiatement au clic, comme le choix du template, indépendamment du
+  // bouton "Enregistrer" du formulaire.
+  const [heroStyle, setHeroStyleState] = useState<StudioLayoutVariant>("classic");
+  const [portfolioStyle, setPortfolioStyleState] = useState<StudioLayoutVariant>("classic");
+  const [aboutLayout, setAboutLayoutState] = useState<StudioAboutLayout>("textLeft");
+  const [blockStyleSaving, setBlockStyleSaving] = useState<"hero" | "portfolio" | "about" | null>(null);
+  // Sélection des galeries affichées sur l'accueil ("Sélectionnez vos portfolios", retour
+  // d'Adriel 31/12/2026) — réutilise `Gallery.featuredHome`, déjà existant (icône maison
+  // dans Dashboard > Galeries), plutôt que d'inventer un second mécanisme de sélection.
+  const [galleries, setGalleries] = useState<
+    Array<{ id: string; title: string; featuredHome: boolean }>
+  >([]);
+  const [galleriesLoading, setGalleriesLoading] = useState(true);
+  const [galleryError, setGalleryError] = useState("");
+  const FEATURED_HOME_MAX = 3;
 
   function applyLoadedData(d: { studio?: Record<string, unknown> & { slug?: string; name?: string; brandColor?: string | null; settings?: Record<string, unknown>; }; siteSections?: StudioPageSection[]; siteTemplateId?: StudioTemplateId }) {
     const studio = d.studio as (typeof d.studio & { slug: string; settings?: Record<string, string | undefined> }) | undefined;
@@ -72,6 +129,11 @@ export default function WebsiteSettingsPage() {
       setPreviewTemplateId(d.siteTemplateId);
     }
     const sectionsSource: StudioPageSection[] = Array.isArray(d.siteSections) ? d.siteSections : DEFAULT_STUDIO_SECTIONS;
+    const resolvedTemplateId = d.siteTemplateId || "morgan";
+    const layoutVariant = STUDIO_TEMPLATES[resolvedTemplateId].layoutVariant;
+    setHeroStyleState(resolveHeroStyle(sectionsSource, layoutVariant));
+    setPortfolioStyleState(resolvePortfolioStyle(sectionsSource, layoutVariant));
+    setAboutLayoutState(resolveAboutLayout(sectionsSource, layoutVariant));
     const hero = sectionsSource.find((s) => s.key === "hero")?.data || {};
     const cta = sectionsSource.find((s) => s.key === "contactCta")?.data || {};
     const settings = studio.settings || {};
@@ -90,11 +152,30 @@ export default function WebsiteSettingsPage() {
     });
   }
 
+  function loadGalleries() {
+    setGalleriesLoading(true);
+    return fetch("/api/galleries")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.galleries)) {
+          setGalleries(
+            d.galleries.map((g: { id: string; title: string; featuredHome: boolean }) => ({
+              id: g.id,
+              title: g.title,
+              featuredHome: g.featuredHome,
+            }))
+          );
+        }
+      })
+      .finally(() => setGalleriesLoading(false));
+  }
+
   useEffect(() => {
     fetch("/api/settings")
       .then((r) => r.json())
       .then(applyLoadedData)
       .finally(() => setPageLoading(false));
+    loadGalleries();
   }, []);
 
   if (pageLoading) return <PageSpinner />;
@@ -117,6 +198,69 @@ export default function WebsiteSettingsPage() {
       applyLoadedData(fresh);
     } finally {
       setTemplateSaving(null);
+    }
+  }
+
+  async function handleSetHeroStyle(value: StudioLayoutVariant) {
+    if (value === heroStyle || blockStyleSaving) return;
+    setBlockStyleSaving("hero");
+    setHeroStyleState(value);
+    try {
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ heroLayout: value }),
+      });
+    } finally {
+      setBlockStyleSaving(null);
+    }
+  }
+
+  async function handleSetPortfolioStyle(value: StudioLayoutVariant) {
+    if (value === portfolioStyle || blockStyleSaving) return;
+    setBlockStyleSaving("portfolio");
+    setPortfolioStyleState(value);
+    try {
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ portfolioLayout: value }),
+      });
+    } finally {
+      setBlockStyleSaving(null);
+    }
+  }
+
+  async function handleSetAboutLayout(value: StudioAboutLayout) {
+    if (value === aboutLayout || blockStyleSaving) return;
+    setBlockStyleSaving("about");
+    setAboutLayoutState(value);
+    try {
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aboutLayout: value }),
+      });
+    } finally {
+      setBlockStyleSaving(null);
+    }
+  }
+
+  async function toggleFeaturedHome(id: string, next: boolean) {
+    setGalleryError("");
+    const previous = galleries;
+    setGalleries((prev) => prev.map((g) => (g.id === id ? { ...g, featuredHome: next } : g)));
+    const res = await fetch(`/api/galleries/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ featuredHome: next }),
+    });
+    if (!res.ok) {
+      setGalleries(previous);
+      const d = await res.json().catch(() => null);
+      setGalleryError(
+        typeof d?.error === "string" ? d.error : "Impossible de mettre à jour la sélection."
+      );
     }
   }
 
@@ -190,6 +334,9 @@ export default function WebsiteSettingsPage() {
                 templateId={previewTemplateId}
                 studioName={studioDisplayName}
                 brandColor={studioBrandColor}
+                heroStyle={previewTemplateId === templateId ? heroStyle : undefined}
+                portfolioStyle={previewTemplateId === templateId ? portfolioStyle : undefined}
+                aboutLayout={previewTemplateId === templateId ? aboutLayout : undefined}
               />
             </div>
             <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
@@ -293,6 +440,31 @@ export default function WebsiteSettingsPage() {
             value={form.heroSubtitle}
             onChange={(e) => setForm({ ...form, heroSubtitle: e.target.value })}
           />
+          {/* Type de carrousel (31/12/2026, retour d'Adriel : "tu choisis le type de
+              carrousel que tu veux") -- indépendant du template choisi plus haut,
+              s'enregistre immédiatement. */}
+          <div>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Type de carrousel
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {HERO_STYLE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={blockStyleSaving !== null}
+                  onClick={() => handleSetHeroStyle(opt.value)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${
+                    heroStyle === opt.value
+                      ? "bg-gray-900 text-white"
+                      : "border border-gray-300 text-gray-700 hover:border-gray-900 hover:text-gray-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
         <section className="card space-y-3">
@@ -309,6 +481,97 @@ export default function WebsiteSettingsPage() {
             placeholder={t("website.aboutBody")}
             minHeightClassName="min-h-[160px]"
           />
+          {/* Mise en page "à propos" (31/12/2026, retour d'Adriel : "est-ce que le texte
+              doit être à droite et l'image à gauche, ou l'image à gauche, le texte à
+              droite") -- indépendant du template, s'enregistre immédiatement. */}
+          <div>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Mise en page
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {ABOUT_LAYOUT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={blockStyleSaving !== null}
+                  onClick={() => handleSetAboutLayout(opt.value)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${
+                    aboutLayout === opt.value
+                      ? "bg-gray-900 text-white"
+                      : "border border-gray-300 text-gray-700 hover:border-gray-900 hover:text-gray-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Portfolio (31/12/2026, retour d'Adriel : "tu sélectionnes les portfolios que tu
+            veux que ça ajoute... il y a plusieurs types de représentations, tu choisis le
+            type") -- style de grille indépendant du template + sélection des galeries
+            vraiment affichées sur l'accueil (réutilise Gallery.featuredHome, déjà existant
+            dans Dashboard > Galeries, icône maison). */}
+        <section className="card space-y-3">
+          <h2 className="font-serif text-base font-semibold text-gray-900">{t("website.sectionPortfolioPreview")}</h2>
+          <div>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Type de présentation
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {PORTFOLIO_STYLE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={blockStyleSaving !== null}
+                  onClick={() => handleSetPortfolioStyle(opt.value)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${
+                    portfolioStyle === opt.value
+                      ? "bg-gray-900 text-white"
+                      : "border border-gray-300 text-gray-700 hover:border-gray-900 hover:text-gray-900"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-500">
+              Sélectionnez vos portfolios (3 maximum)
+            </p>
+            {galleryError && <p className="mb-1.5 text-xs text-red-600">{galleryError}</p>}
+            {galleriesLoading ? (
+              <p className="text-sm text-gray-400">Chargement…</p>
+            ) : galleries.length === 0 ? (
+              <p className="text-sm text-gray-400">Aucune galerie pour le moment.</p>
+            ) : (
+              <ul className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-gray-200 p-1">
+                {galleries.map((g) => {
+                  const atMax = !g.featuredHome && galleries.filter((x) => x.featuredHome).length >= FEATURED_HOME_MAX;
+                  return (
+                    <li key={g.id}>
+                      <label
+                        className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm ${
+                          atMax ? "text-gray-300" : "text-gray-800 hover:bg-gray-50"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={g.featuredHome}
+                          disabled={atMax}
+                          onChange={(e) => toggleFeaturedHome(g.id, e.target.checked)}
+                          className="h-4 w-4 rounded border-gray-300"
+                        />
+                        <span className="truncate">{g.title}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </section>
 
         <section className="card space-y-3">

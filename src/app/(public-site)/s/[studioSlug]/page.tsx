@@ -4,7 +4,15 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PortfolioGrid, type PortfolioGalleryItem } from "@/components/public-site/PortfolioGrid";
 import { HeroCarousel, type HeroCarouselSlide } from "@/components/public-site/HeroCarousel";
-import { normalizeStudioSiteConfig, getSectionData, STUDIO_TEMPLATES, TEMPLATE_VISUAL_STYLES } from "@/lib/studioSitePage";
+import {
+  normalizeStudioSiteConfig,
+  getSectionData,
+  STUDIO_TEMPLATES,
+  TEMPLATE_VISUAL_STYLES,
+  resolveHeroStyle,
+  resolvePortfolioStyle,
+  resolveAboutLayout,
+} from "@/lib/studioSitePage";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +88,13 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
   const ctaButtonStyle: React.CSSProperties | undefined = style.ctaButtonDefaultColor
     ? { backgroundColor: studio.brandColor || style.ctaButtonDefaultColor }
     : undefined;
+  // Style par bloc (31/12/2026, retour d'Adriel : "je veux choisir moi-même le type de
+  // carrousel, le type d'à propos...") — le template ne fixe qu'une valeur de DÉPART ;
+  // chaque bloc peut être surchargé indépendamment depuis Dashboard > Site vitrine (voir
+  // resolveHeroStyle/resolvePortfolioStyle/resolveAboutLayout dans studioSitePage.ts).
+  const heroStyle = resolveHeroStyle(sections, template.layoutVariant);
+  const portfolioStyle = resolvePortfolioStyle(sections, template.layoutVariant);
+  const aboutLayout = resolveAboutLayout(sections, template.layoutVariant);
 
   // Carrousel configuré dans Réglages > Carrousel — voir HeroCarousel. Le champ est un Json
   // libre en base, on le valide donc avant de le passer au composant.
@@ -155,7 +170,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       </>
     ) : null;
 
-    if (template.layoutVariant === "editorial") {
+    if (aboutLayout === "stacked") {
       return (
         <section id="about" className="border-t border-gray-100">
           {studio.logoUrl && (
@@ -173,7 +188,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       );
     }
 
-    if (template.layoutVariant === "bold") {
+    if (aboutLayout === "overlay") {
       return (
         <section id="about" className="relative overflow-hidden border-t border-gray-100 bg-gray-900">
           {studio.logoUrl && (
@@ -193,7 +208,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       );
     }
 
-    if (template.layoutVariant === "minimal" || template.layoutVariant === "gallery") {
+    if (aboutLayout === "textOnly") {
       return (
         <section id="about" className="border-t border-gray-100 bg-white">
           <div className="mx-auto max-w-xl px-6 py-20 text-center">
@@ -205,21 +220,30 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       );
     }
 
-    // "classic" (défaut/historique) — inchangé.
+    // "textLeft" (défaut/historique) et "textRight" (31/12/2026, retour d'Adriel : "est-ce
+    // que le texte doit être à droite et l'image à gauche, ou l'image à gauche, le texte à
+    // droite") partagent exactement le même bloc, seul l'ordre des 2 colonnes change.
+    const reverse = aboutLayout === "textRight";
     return (
       <section id="about" className="border-t border-gray-100">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-2 md:gap-16">
-          <div>
+        <div
+          className={`mx-auto flex max-w-6xl flex-col items-center gap-10 px-6 py-20 md:gap-16 ${
+            reverse ? "md:flex-row-reverse" : "md:flex-row"
+          }`}
+        >
+          <div className="md:w-1/2">
             <h2 className={style.heading}>{title}</h2>
             {body && <div className="mt-6 space-y-4">{body}</div>}
-            {socialLinks && <div className="mt-4 flex justify-end gap-3">{socialLinks}</div>}
+            {socialLinks && (
+              <div className={`mt-4 flex gap-3 ${reverse ? "justify-start" : "justify-end"}`}>{socialLinks}</div>
+            )}
           </div>
           {studio.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={studio.logoUrl}
               alt={studio.name}
-              className="aspect-[4/5] w-full rounded-lg object-cover md:aspect-auto md:h-[560px]"
+              className="aspect-[4/5] w-full rounded-lg object-cover md:aspect-auto md:h-[560px] md:w-1/2"
             />
           )}
         </div>
@@ -235,7 +259,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
   const sectionContent: Record<string, React.ReactNode> = {
     hero: (
       <>
-        <HeroCarousel slides={carouselSlides} variant={template.layoutVariant} />
+        <HeroCarousel slides={carouselSlides} variant={heroStyle} />
         {heroData.subtitle && (
           <section className="mx-auto max-w-4xl px-6 pt-16 text-center">
             <p className="text-lg text-gray-600">{heroData.subtitle}</p>
@@ -248,7 +272,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
         galleries={galleryItems}
         ctaHref={`/s/${studio.slug}/portfolio`}
         ctaLabel="Voir le portfolio complet"
-        variant={template.layoutVariant}
+        variant={portfolioStyle}
       />
     ),
     about: renderAbout(),
