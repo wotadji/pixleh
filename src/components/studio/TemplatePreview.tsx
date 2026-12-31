@@ -1,6 +1,6 @@
 "use client";
 
-import { STUDIO_TEMPLATES, type StudioSectionKey, type StudioTemplateId } from "@/lib/studioSitePage";
+import { STUDIO_TEMPLATES, type StudioSectionKey, type StudioTemplateId, type StudioLayoutVariant } from "@/lib/studioSitePage";
 
 /**
  * Aperçu miniature d'un template dans Dashboard > Site vitrine > Choisir un template
@@ -30,8 +30,8 @@ interface CompactStyle {
   ctaButtonStyle?: React.CSSProperties;
 }
 
-function getCompactStyles(templateId: StudioTemplateId, brandColor?: string | null): CompactStyle {
-  switch (templateId) {
+function getCompactStyles(layoutVariant: StudioLayoutVariant, brandColor?: string | null): CompactStyle {
+  switch (layoutVariant) {
     case "editorial":
       return {
         heading: "font-serif font-normal tracking-wide text-gray-900",
@@ -54,6 +54,13 @@ function getCompactStyles(templateId: StudioTemplateId, brandColor?: string | nu
         ctaTitle: "font-sans font-light tracking-wide text-gray-900",
         ctaButton: "rounded-full border border-gray-900 text-gray-900",
       };
+    case "gallery":
+      return {
+        heading: "font-sans font-normal tracking-wide text-gray-900",
+        ctaSection: "bg-white",
+        ctaTitle: "font-sans font-normal tracking-wide text-gray-900",
+        ctaButton: "border border-gray-300 text-gray-700",
+      };
     case "classic":
     default:
       return {
@@ -75,14 +82,15 @@ export function TemplatePreview({
   brandColor?: string | null;
 }) {
   const template = STUDIO_TEMPLATES[templateId];
-  const compact = getCompactStyles(templateId, brandColor);
+  const layoutVariant = template.layoutVariant;
+  const compact = getCompactStyles(layoutVariant, brandColor);
   const name = studioName?.trim() || "Votre studio";
 
   // Hero/portfolio/à-propos : une structure différente par template (30/12/2026), reflet
   // compact des vraies variantes de HeroCarousel/PortfolioGrid/page.tsx — l'aperçu ne doit
   // pas montrer le même bloc générique pour les 4 templates.
   let heroPreview: React.ReactNode;
-  if (templateId === "editorial") {
+  if (layoutVariant === "editorial") {
     heroPreview = (
       <div className="flex h-36 w-full overflow-hidden">
         <div className="flex w-1/2 items-center bg-white p-3">
@@ -94,7 +102,7 @@ export function TemplatePreview({
         </div>
       </div>
     );
-  } else if (templateId === "minimal") {
+  } else if (layoutVariant === "minimal" || layoutVariant === "gallery") {
     heroPreview = (
       <div className="bg-white px-4 pb-4 pt-5 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -109,7 +117,7 @@ export function TemplatePreview({
         <img src={PREVIEW_IMAGES.hero} alt="" className="h-full w-full object-cover" />
         <div
           className={`absolute inset-0 flex bg-black/25 px-4 ${
-            templateId === "bold" ? "items-center justify-center text-center" : "items-center justify-start text-left"
+            layoutVariant === "bold" ? "items-center justify-center text-center" : "items-center justify-start text-left"
           }`}
         >
           <span className={`text-sm ${compact.heading}`}>Votre titre ici</span>
@@ -119,7 +127,7 @@ export function TemplatePreview({
   }
 
   let portfolioPreviewBlock: React.ReactNode;
-  if (templateId === "editorial") {
+  if (layoutVariant === "editorial") {
     portfolioPreviewBlock = (
       <div className="bg-white p-1.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -132,7 +140,7 @@ export function TemplatePreview({
         </div>
       </div>
     );
-  } else if (templateId === "bold") {
+  } else if (layoutVariant === "bold") {
     portfolioPreviewBlock = (
       <div className="bg-white p-1.5">
         <div className="relative">
@@ -149,7 +157,7 @@ export function TemplatePreview({
         </div>
       </div>
     );
-  } else if (templateId === "minimal") {
+  } else if (layoutVariant === "minimal" || layoutVariant === "gallery") {
     portfolioPreviewBlock = (
       <div className="bg-white px-4 py-3">
         <div className="grid grid-cols-3 gap-2">
@@ -172,7 +180,7 @@ export function TemplatePreview({
   }
 
   let aboutPreview: React.ReactNode;
-  if (templateId === "editorial") {
+  if (layoutVariant === "editorial") {
     aboutPreview = (
       <div className="bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -183,7 +191,7 @@ export function TemplatePreview({
         </div>
       </div>
     );
-  } else if (templateId === "bold") {
+  } else if (layoutVariant === "bold") {
     aboutPreview = (
       <div className="relative bg-gray-900 px-3 py-6 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -194,7 +202,7 @@ export function TemplatePreview({
         </div>
       </div>
     );
-  } else if (templateId === "minimal") {
+  } else if (layoutVariant === "minimal" || layoutVariant === "gallery") {
     aboutPreview = (
       <div className="bg-white px-4 py-5 text-center">
         <div className={`text-xs ${compact.heading}`}>Pourquoi nous choisir ?</div>

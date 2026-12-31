@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { StudioTemplateId } from "@/lib/studioSitePage";
+import type { StudioLayoutVariant } from "@/lib/studioSitePage";
 
 export interface HeroCarouselSlide {
   id: string;
@@ -28,7 +28,7 @@ export function HeroCarousel({
   variant = "classic",
 }: {
   slides: HeroCarouselSlide[];
-  variant?: StudioTemplateId;
+  variant?: StudioLayoutVariant;
 }) {
   const [active, setActive] = useState(0);
 
@@ -91,7 +91,7 @@ export function HeroCarousel({
     );
   }
 
-  if (variant === "minimal") {
+  if (variant === "minimal" || variant === "gallery") {
     // Bandeau court, photo encadrée au centre (pas plein écran) — texte en dessous, jamais
     // superposé. Volontairement plus aéré/discret que les autres variantes.
     const slide = slides[active];

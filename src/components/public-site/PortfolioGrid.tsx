@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PortfolioCard, formatEventDate, type PortfolioGalleryItem } from "./PortfolioCard";
-import type { StudioTemplateId } from "@/lib/studioSitePage";
+import type { StudioLayoutVariant } from "@/lib/studioSitePage";
 
 export type { PortfolioGalleryItem };
 
@@ -27,8 +27,9 @@ export function PortfolioGrid({
   /** Lien vers la page /portfolio complète, affiché sous la grille. */
   ctaHref?: string;
   ctaLabel?: string;
-  variant?: StudioTemplateId;
+  variant?: StudioLayoutVariant;
 }) {
+  if (variant === "gallery") return <GalleryGrid galleries={galleries} />;
   if (variant === "editorial") return <EditorialGrid galleries={galleries} ctaHref={ctaHref} ctaLabel={ctaLabel} />;
   if (variant === "bold") return <BoldGrid galleries={galleries} ctaHref={ctaHref} ctaLabel={ctaLabel} />;
   if (variant === "minimal") return <MinimalGrid galleries={galleries} ctaHref={ctaHref} ctaLabel={ctaLabel} />;
@@ -242,5 +243,38 @@ function MinimalGrid({
         className="border-b border-gray-900 pb-1 text-xs font-light uppercase tracking-[0.25em] text-gray-900 transition-colors hover:border-gray-400 hover:text-gray-400"
       />
     </div>
+  );
+}
+
+
+function GalleryGrid({ galleries }: { galleries: PortfolioGalleryItem[] }) {
+  // Famille "gallery" (Malibu/Berlin/Lisbon/Oslo/Tuscany...) : la galerie EST la page
+  // d'accueil, pas un aperçu avec un bouton "voir plus" — suite ininterrompue de photos,
+  // sans fioriture (pas d'arrondi, pas d'ombre, légendes discrètes sous chaque photo).
+  if (galleries.length === 0) {
+    return (
+      <section className="px-6 py-14">
+        <EmptyMessage light />
+      </section>
+    );
+  }
+  return (
+    <section className="mx-auto grid max-w-6xl grid-cols-2 gap-1 px-1 py-1 sm:grid-cols-3 sm:gap-2 sm:px-6 sm:py-10">
+      {galleries.map((gallery) => (
+        <Link key={gallery.id} href={`/${gallery.studioSlug}/portfolio/${gallery.slug}`} className="group block">
+          <div className="relative aspect-[4/5] overflow-hidden bg-gray-100">
+            {gallery.coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={gallery.coverUrl}
+                alt={gallery.title}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            )}
+          </div>
+          <p className="mt-2 text-center text-xs uppercase tracking-wide text-gray-500">{gallery.title}</p>
+        </Link>
+      ))}
+    </section>
   );
 }

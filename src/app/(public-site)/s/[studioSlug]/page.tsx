@@ -76,7 +76,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
   // src/lib/studioSitePage.ts, partagé avec l'aperçu de l'éditeur pour que celui-ci ne
   // mente jamais sur le rendu réel) — "bold" se pare de la couleur de marque du studio si
   // elle est définie, sinon d'une couleur de repli.
-  const style = TEMPLATE_VISUAL_STYLES[template.id];
+  const style = TEMPLATE_VISUAL_STYLES[template.layoutVariant];
   const ctaButtonStyle: React.CSSProperties | undefined = style.ctaButtonDefaultColor
     ? { backgroundColor: studio.brandColor || style.ctaButtonDefaultColor }
     : undefined;
@@ -155,7 +155,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       </>
     ) : null;
 
-    if (template.id === "editorial") {
+    if (template.layoutVariant === "editorial") {
       return (
         <section id="about" className="border-t border-gray-100">
           {studio.logoUrl && (
@@ -173,7 +173,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       );
     }
 
-    if (template.id === "bold") {
+    if (template.layoutVariant === "bold") {
       return (
         <section id="about" className="relative overflow-hidden border-t border-gray-100 bg-gray-900">
           {studio.logoUrl && (
@@ -193,7 +193,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
       );
     }
 
-    if (template.id === "minimal") {
+    if (template.layoutVariant === "minimal" || template.layoutVariant === "gallery") {
       return (
         <section id="about" className="border-t border-gray-100 bg-white">
           <div className="mx-auto max-w-xl px-6 py-20 text-center">
@@ -235,7 +235,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
   const sectionContent: Record<string, React.ReactNode> = {
     hero: (
       <>
-        <HeroCarousel slides={carouselSlides} variant={template.id} />
+        <HeroCarousel slides={carouselSlides} variant={template.layoutVariant} />
         {heroData.subtitle && (
           <section className="mx-auto max-w-4xl px-6 pt-16 text-center">
             <p className="text-lg text-gray-600">{heroData.subtitle}</p>
@@ -248,7 +248,7 @@ export default async function PublicHomePage({ params }: { params: { studioSlug:
         galleries={galleryItems}
         ctaHref={`/s/${studio.slug}/portfolio`}
         ctaLabel="Voir le portfolio complet"
-        variant={template.id}
+        variant={template.layoutVariant}
       />
     ),
     about: renderAbout(),

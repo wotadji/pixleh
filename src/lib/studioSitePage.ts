@@ -188,73 +188,311 @@ export function reorderStudioSections(
 }
 
 /**
- * Templates (chantier "CMS site vitrine", Phase 2, 30/12/2026) — un template est un
- * PRÉRÉGLAGE : un ordre/activation par défaut des 4 sections + une habillage visuel léger
- * (typographie des titres, style du bouton "Appel à l'action"), appliqué en une fois quand
- * le studio le choisit dans Dashboard > Site vitrine. Choisir un template NE TOUCHE JAMAIS
- * au texte déjà saisi (titre du hero, présentation "à propos"...) : seuls l'ordre, l'état
- * actif/inactif et l'habillage changent (voir `applyTemplate`). "classic" reproduit
- * exactement le rendu historique (avant l'introduction des templates) : un studio qui n'a
- * jamais choisi de template voit `templateId` retomber sur "classic" sans aucun changement
- * visuel.
+ * Templates (chantier "CMS site vitrine", 30-31/12/2026) — chaque template reproduit la
+ * structure RÉELLE d'un des 23 sites Pixieset envoyés par Adriel en référence (retour du
+ * 31/12 : "4 c'est très rigide... sors tous ces sites, liste l'ensemble de ces templates").
+ * Un template = un préréglage : un ordre/activation des 6 sections + une des 5 familles de
+ * mise en page (`StudioLayoutVariant`, voir HeroCarousel/PortfolioGrid/page.tsx) qui
+ * reproduit l'allure structurelle réelle du site d'origine — jamais juste une couleur.
+ * Plusieurs templates partagent la même famille (ex: Morgan et Dahlia sont tous deux
+ * "classic") exactement comme plusieurs sites Pixieset partagent le même moteur de mise en
+ * page sous des habillages différents. Choisir un template NE TOUCHE JAMAIS au texte déjà
+ * saisi (voir `applyTemplate`) : seuls l'ordre, l'état actif/inactif et l'habillage
+ * changent. Le nom (`name`) est un prénom/nom propre, identique dans toutes les langues —
+ * stocké ici en clair plutôt que dans dictionaries.ts (contrairement à l'habillage visuel,
+ * pas de valeur à le traduire).
  */
-export type StudioTemplateId = "classic" | "editorial" | "bold" | "minimal";
+export type StudioLayoutVariant = "classic" | "editorial" | "bold" | "minimal" | "gallery";
 
-export const STUDIO_TEMPLATE_IDS: StudioTemplateId[] = ["classic", "editorial", "bold", "minimal"];
+export const STUDIO_LAYOUT_VARIANTS: StudioLayoutVariant[] = ["classic", "editorial", "bold", "minimal", "gallery"];
+
+export type StudioTemplateId =
+  | "morgan"
+  | "jennifer"
+  | "malibu"
+  | "berlin"
+  | "odette"
+  | "dahlia"
+  | "murray"
+  | "julia"
+  | "onyx"
+  | "enzo"
+  | "blanche"
+  | "montana"
+  | "otis"
+  | "lisbon"
+  | "oslo"
+  | "tuscany"
+  | "skye"
+  | "noah"
+  | "mono"
+  | "esther"
+  | "colorado"
+  | "savannah"
+  | "essa";
+
+export const STUDIO_TEMPLATE_IDS: StudioTemplateId[] = [
+  "morgan",
+  "jennifer",
+  "malibu",
+  "berlin",
+  "odette",
+  "dahlia",
+  "murray",
+  "julia",
+  "onyx",
+  "enzo",
+  "blanche",
+  "montana",
+  "otis",
+  "lisbon",
+  "oslo",
+  "tuscany",
+  "skye",
+  "noah",
+  "mono",
+  "esther",
+  "colorado",
+  "savannah",
+  "essa",
+];
 
 export interface StudioTemplate {
   id: StudioTemplateId;
+  /** Prénom/nom du site Pixieset d'origine (ex: "Morgan", "Odette") — affiché tel quel,
+   * dans toutes les langues. */
+  name: string;
+  /** Famille de mise en page (voir `StudioLayoutVariant`) — pilote la structure réelle du
+   * hero/portfolio/à propos (HeroCarousel, PortfolioGrid, renderAbout dans page.tsx). */
+  layoutVariant: StudioLayoutVariant;
   /** Ordre/activation par défaut des sections pour ce template (même forme que reçue par
-   * `reorderStudioSections`) — le contenu (`data`) de chaque section est toujours conservé.
-   * Le nom/la description affichés au studio sont des traductions (website.template.<id>.*
-   * dans dictionaries.ts), pas stockés ici, pour rester multilingues. */
+   * `reorderStudioSections`) — le contenu (`data`/`items`) de chaque section est toujours
+   * conservé. Reproduit l'inventaire réel du site d'origine (ex: Essa n'a ni hero ni
+   * portfolio — site "tout en mots" ; Malibu/Berlin/Lisbon/Oslo/Tuscany n'ont qu'une
+   * galerie, sans aucun texte). */
   sections: { key: StudioSectionKey; enabled: boolean }[];
 }
 
+function sections(
+  order: StudioSectionKey[],
+  enabled: StudioSectionKey[]
+): { key: StudioSectionKey; enabled: boolean }[] {
+  const enabledSet = new Set(enabled);
+  return order.map((key) => ({ key, enabled: enabledSet.has(key) }));
+}
+
 export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
-  classic: {
-    id: "classic",
-    sections: [
-      { key: "hero", enabled: true },
-      { key: "portfolioPreview", enabled: true },
-      { key: "testimonials", enabled: false },
-      { key: "about", enabled: true },
-      { key: "services", enabled: false },
-      { key: "contactCta", enabled: true },
-    ],
+  morgan: {
+    id: "morgan",
+    name: "Morgan",
+    layoutVariant: "classic",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "contactCta", "services"],
+      ["hero", "about", "portfolioPreview", "testimonials", "contactCta"]
+    ),
   },
-  editorial: {
-    id: "editorial",
-    sections: [
-      { key: "hero", enabled: true },
-      { key: "about", enabled: true },
-      { key: "portfolioPreview", enabled: true },
-      { key: "testimonials", enabled: false },
-      { key: "services", enabled: false },
-      { key: "contactCta", enabled: true },
-    ],
+  jennifer: {
+    id: "jennifer",
+    name: "Jennifer",
+    layoutVariant: "classic",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"]
+    ),
   },
-  bold: {
-    id: "bold",
-    sections: [
-      { key: "hero", enabled: true },
-      { key: "portfolioPreview", enabled: true },
-      { key: "testimonials", enabled: false },
-      { key: "services", enabled: false },
-      { key: "contactCta", enabled: true },
-      { key: "about", enabled: true },
-    ],
+  malibu: {
+    id: "malibu",
+    name: "Malibu",
+    layoutVariant: "gallery",
+    sections: sections(
+      ["portfolioPreview", "hero", "about", "testimonials", "services", "contactCta"],
+      ["portfolioPreview"]
+    ),
   },
-  minimal: {
-    id: "minimal",
-    sections: [
-      { key: "hero", enabled: true },
-      { key: "portfolioPreview", enabled: true },
-      { key: "about", enabled: false },
-      { key: "testimonials", enabled: false },
-      { key: "services", enabled: false },
-      { key: "contactCta", enabled: false },
-    ],
+  berlin: {
+    id: "berlin",
+    name: "Berlin",
+    layoutVariant: "gallery",
+    sections: sections(
+      ["portfolioPreview", "hero", "about", "testimonials", "services", "contactCta"],
+      ["portfolioPreview"]
+    ),
+  },
+  odette: {
+    id: "odette",
+    name: "Odette",
+    layoutVariant: "editorial",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "contactCta"]
+    ),
+  },
+  dahlia: {
+    id: "dahlia",
+    name: "Dahlia",
+    layoutVariant: "classic",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "testimonials", "contactCta"]
+    ),
+  },
+  murray: {
+    id: "murray",
+    name: "Murray",
+    layoutVariant: "editorial",
+    sections: sections(
+      ["hero", "about", "services", "portfolioPreview", "testimonials", "contactCta"],
+      ["hero", "about", "services", "portfolioPreview", "contactCta"]
+    ),
+  },
+  julia: {
+    id: "julia",
+    name: "Julia",
+    layoutVariant: "editorial",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "contactCta"]
+    ),
+  },
+  onyx: {
+    id: "onyx",
+    name: "Onyx",
+    layoutVariant: "classic",
+    // Témoignages AVANT le portfolio (ordre réel du site Onyx) — démontre que l'ordre des
+    // sections n'est pas figé par famille, juste un préréglage parmi d'autres.
+    sections: sections(
+      ["hero", "about", "testimonials", "portfolioPreview", "services", "contactCta"],
+      ["hero", "about", "testimonials", "portfolioPreview", "contactCta"]
+    ),
+  },
+  enzo: {
+    id: "enzo",
+    name: "Enzo",
+    layoutVariant: "bold",
+    sections: sections(
+      ["hero", "portfolioPreview", "testimonials", "contactCta", "about", "services"],
+      ["hero", "portfolioPreview", "testimonials", "contactCta"]
+    ),
+  },
+  blanche: {
+    id: "blanche",
+    name: "Blanche",
+    layoutVariant: "editorial",
+    sections: sections(
+      ["hero", "portfolioPreview", "contactCta", "about", "testimonials", "services"],
+      ["hero", "portfolioPreview", "contactCta"]
+    ),
+  },
+  montana: {
+    id: "montana",
+    name: "Montana",
+    layoutVariant: "minimal",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview"]
+    ),
+  },
+  otis: {
+    id: "otis",
+    name: "Otis",
+    layoutVariant: "classic",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "testimonials", "contactCta"]
+    ),
+  },
+  lisbon: {
+    id: "lisbon",
+    name: "Lisbon",
+    layoutVariant: "gallery",
+    sections: sections(
+      ["portfolioPreview", "about", "hero", "testimonials", "services", "contactCta"],
+      ["portfolioPreview", "about"]
+    ),
+  },
+  oslo: {
+    id: "oslo",
+    name: "Oslo",
+    layoutVariant: "gallery",
+    sections: sections(
+      ["portfolioPreview", "hero", "about", "testimonials", "services", "contactCta"],
+      ["portfolioPreview"]
+    ),
+  },
+  tuscany: {
+    id: "tuscany",
+    name: "Tuscany",
+    layoutVariant: "gallery",
+    sections: sections(
+      ["portfolioPreview", "hero", "about", "testimonials", "services", "contactCta"],
+      ["portfolioPreview"]
+    ),
+  },
+  skye: {
+    id: "skye",
+    name: "Skye",
+    layoutVariant: "editorial",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "contactCta"]
+    ),
+  },
+  noah: {
+    id: "noah",
+    name: "Noah",
+    layoutVariant: "classic",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "contactCta"]
+    ),
+  },
+  mono: {
+    id: "mono",
+    name: "Mono",
+    layoutVariant: "minimal",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "testimonials", "contactCta"]
+    ),
+  },
+  esther: {
+    id: "esther",
+    name: "Esther",
+    layoutVariant: "bold",
+    sections: sections(
+      ["hero", "portfolioPreview", "about", "services", "testimonials", "contactCta"],
+      ["hero", "portfolioPreview", "about", "services", "contactCta"]
+    ),
+  },
+  colorado: {
+    id: "colorado",
+    name: "Colorado",
+    layoutVariant: "classic",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "services", "testimonials", "contactCta"],
+      ["hero", "about", "portfolioPreview", "services", "testimonials", "contactCta"]
+    ),
+  },
+  savannah: {
+    id: "savannah",
+    name: "Savannah",
+    layoutVariant: "editorial",
+    sections: sections(
+      ["hero", "portfolioPreview", "contactCta", "about", "testimonials", "services"],
+      ["hero", "portfolioPreview", "contactCta"]
+    ),
+  },
+  essa: {
+    id: "essa",
+    name: "Essa",
+    layoutVariant: "minimal",
+    // Essa n'a ni hero (aucune photo) ni portfolio sur sa page d'accueil : un site "tout en
+    // mots" — à propos, témoignages puis contact, rien d'autre. Montre qu'un template peut
+    // désactiver des sections qu'on croirait indispensables.
+    sections: sections(
+      ["about", "testimonials", "contactCta", "hero", "portfolioPreview", "services"],
+      ["about", "testimonials", "contactCta"]
+    ),
   },
 };
 
@@ -270,21 +508,22 @@ function isStudioTemplateId(v: unknown): v is StudioTemplateId {
 /** Lit `Page.sections` et renvoie toujours un `{ templateId, sections }` complet. Accepte
  * 3 formes, de la plus récente à la plus ancienne : (1) `{ templateId, sections }` (depuis
  * l'introduction des templates) ; (2) un tableau nu de sections (Phase 1, 29/12/2026,
- * potentiellement déjà en production) → templateId retombe sur "classic" ; (3) l'ancien
- * format figé pré-Phase-1 (voir `normalizeStudioSections`), également "classic". */
+ * potentiellement déjà en production) → templateId retombe sur "morgan" (famille "classic",
+ * visuellement identique à l'ancien rendu historique) ; (3) l'ancien format figé
+ * pré-Phase-1 (voir `normalizeStudioSections`), également "morgan". */
 export function normalizeStudioSiteConfig(raw: unknown): StudioSiteConfig {
   if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray((raw as { sections?: unknown }).sections)) {
     const obj = raw as { templateId?: unknown; sections: unknown };
     return {
-      templateId: isStudioTemplateId(obj.templateId) ? obj.templateId : "classic",
+      templateId: isStudioTemplateId(obj.templateId) ? obj.templateId : "morgan",
       sections: normalizeStudioSections(obj.sections),
     };
   }
-  return { templateId: "classic", sections: normalizeStudioSections(raw) };
+  return { templateId: "morgan", sections: normalizeStudioSections(raw) };
 }
 
 /** Applique le préréglage ordre/activation du template choisi, en conservant le contenu
- * (`data`) déjà saisi dans chaque section — voir le commentaire au-dessus de
+ * (`data`/`items`) déjà saisi dans chaque section — voir le commentaire au-dessus de
  * `StudioTemplateId`. */
 export function applyTemplate(config: StudioSiteConfig, templateId: StudioTemplateId): StudioSiteConfig {
   const template = STUDIO_TEMPLATES[templateId];
@@ -292,10 +531,13 @@ export function applyTemplate(config: StudioSiteConfig, templateId: StudioTempla
 }
 
 /**
- * Habillage visuel de chaque template (typographie des titres, style du bouton "Appel à
- * l'action") — partagé entre la page publique (src/app/(public-site)/s/[studioSlug]/page.tsx)
- * et l'aperçu de l'éditeur (Dashboard > Site vitrine > Choisir un template), pour que
- * l'aperçu ne mente jamais sur le rendu réel. Le bouton CTA de "bold" se pare de la couleur
+ * Habillage visuel de chaque FAMILLE de mise en page (typographie des titres, style du
+ * bouton "Appel à l'action") — partagé entre la page publique
+ * (src/app/(public-site)/s/[studioSlug]/page.tsx) et l'aperçu de l'éditeur (Dashboard >
+ * Site vitrine > Choisir un template), pour que l'aperçu ne mente jamais sur le rendu réel.
+ * Keyé par `StudioLayoutVariant` (5 familles), pas par template (23) : plusieurs templates
+ * de la même famille partagent le même habillage, comme leurs sites Pixieset d'origine
+ * partagent le même moteur de mise en page. Le bouton CTA de "bold" se pare de la couleur
  * de marque du studio si elle est définie (voir `ctaButtonColor`) ; `ctaButtonDefaultColor`
  * est la couleur de repli utilisée quand le studio n'en a pas choisi.
  */
@@ -308,7 +550,7 @@ export interface StudioTemplateStyle {
   ctaButtonDefaultColor?: string;
 }
 
-export const TEMPLATE_VISUAL_STYLES: Record<StudioTemplateId, StudioTemplateStyle> = {
+export const TEMPLATE_VISUAL_STYLES: Record<StudioLayoutVariant, StudioTemplateStyle> = {
   classic: {
     heading: "font-serif text-3xl font-bold sm:text-4xl",
     ctaSection: "bg-gray-50",
@@ -341,5 +583,13 @@ export const TEMPLATE_VISUAL_STYLES: Record<StudioTemplateId, StudioTemplateStyl
     ctaSubtitle: "mt-3 text-gray-500",
     ctaButton:
       "mt-6 inline-block rounded-full border border-gray-900 px-8 py-3 text-sm uppercase tracking-widest text-gray-900 transition-colors hover:bg-gray-900 hover:text-white",
+  },
+  gallery: {
+    heading: "font-sans text-2xl font-normal tracking-wide sm:text-3xl",
+    ctaSection: "bg-white",
+    ctaTitle: "font-sans text-xl font-normal tracking-wide sm:text-2xl",
+    ctaSubtitle: "mt-3 text-gray-500",
+    ctaButton:
+      "mt-6 inline-block border border-gray-300 px-7 py-2.5 text-xs uppercase tracking-widest text-gray-700 transition-colors hover:border-gray-900 hover:text-gray-900",
   },
 };

@@ -6,6 +6,7 @@ import { PageSpinner } from "@/components/ui/Spinner";
 import {
   DEFAULT_STUDIO_SECTIONS,
   STUDIO_TEMPLATE_IDS,
+  STUDIO_TEMPLATES,
   type StudioPageSection,
   type StudioSectionKey,
   type StudioTemplateId,
@@ -46,11 +47,11 @@ export default function WebsiteSettingsPage() {
   // photographe", 29/12/2026) — voir src/lib/studioSitePage.ts. Initialisé à l'ordre par
   // défaut tant que le GET n'a pas répondu, pour ne jamais afficher une liste vide.
   const [sections, setSections] = useState<StudioPageSection[]>(DEFAULT_STUDIO_SECTIONS);
-  const [templateId, setTemplateId] = useState<StudioTemplateId>("classic");
+  const [templateId, setTemplateId] = useState<StudioTemplateId>("morgan");
   // Template actuellement affiché dans l'aperçu (survol/sélection) -- distinct de
   // `templateId`, qui est le template réellement enregistré : survoler un template dans la
   // liste met à jour l'aperçu sans rien enregistrer tant qu'on ne clique pas "Sélectionner".
-  const [previewTemplateId, setPreviewTemplateId] = useState<StudioTemplateId>("classic");
+  const [previewTemplateId, setPreviewTemplateId] = useState<StudioTemplateId>("morgan");
   const [templateSaving, setTemplateSaving] = useState<StudioTemplateId | null>(null);
   const [studioSlug, setStudioSlug] = useState("");
   const [studioDisplayName, setStudioDisplayName] = useState("");
@@ -191,7 +192,7 @@ export default function WebsiteSettingsPage() {
                 brandColor={studioBrandColor}
               />
             </div>
-            <div className="space-y-2">
+            <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
               {STUDIO_TEMPLATE_IDS.map((id) => {
                 const active = templateId === id;
                 return (
@@ -203,8 +204,7 @@ export default function WebsiteSettingsPage() {
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-gray-900">{t(`website.template.${id}.name`)}</div>
-                      <p className="mt-0.5 text-xs text-gray-500">{t(`website.template.${id}.description`)}</p>
+                      <div className="text-sm font-semibold text-gray-900">{STUDIO_TEMPLATES[id].name}</div>
                     </div>
                     <button
                       type="button"
