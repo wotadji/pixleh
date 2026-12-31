@@ -141,11 +141,15 @@ export function HeroCarousel({
     // cartes arrondies en éventail, celle du centre en focus) — fond sombre, cartes
     // positionnées par transform CSS (translateX + scale + opacity) selon leur distance à la
     // slide active, distance circulaire pour que ça boucle proprement des deux côtés.
+    // Prend tout l'écran (min-h-screen, retour d'Adriel 31/12/2026 : "faudra que ça prenne
+    // toute la première page... qu'on scrolle avant de voir les autres éléments") — le reste
+    // de la page (portfolio, à propos...) n'apparaît qu'au scroll, contenu centré
+    // verticalement dans l'écran.
     const n = slides.length;
     const slide = slides[active];
     return (
-      <div className="relative w-full overflow-hidden bg-gray-950 pb-10 pt-12 sm:pt-16">
-        <div className="relative h-[42vh] min-h-[260px] w-full sm:h-[50vh]">
+      <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-gray-950 px-6 py-16">
+        <div className="relative h-[52vh] min-h-[320px] w-full sm:h-[60vh]">
           {slides.map((s, index) => {
             let dist = index - active;
             if (n > 0) {
@@ -156,12 +160,12 @@ export function HeroCarousel({
             const visible = abs <= 2;
             const scale = abs === 0 ? 1 : abs === 1 ? 0.8 : 0.62;
             const opacity = !visible ? 0 : abs === 0 ? 1 : abs === 1 ? 0.55 : 0.28;
-            const offset = dist * 150;
+            const offset = dist * 170;
             return (
               <div
                 key={s.id}
                 onClick={() => visible && setActive(index)}
-                className={`absolute left-1/2 top-1/2 h-full w-[200px] overflow-hidden rounded-[28px] shadow-2xl transition-all duration-700 ease-out sm:w-[280px] sm:rounded-[36px] ${
+                className={`absolute left-1/2 top-1/2 h-full w-[220px] overflow-hidden rounded-[28px] shadow-2xl transition-all duration-700 ease-out sm:w-[320px] sm:rounded-[36px] ${
                   visible && abs > 0 ? "cursor-pointer" : ""
                 }`}
                 style={{
@@ -181,10 +185,21 @@ export function HeroCarousel({
           {dots}
         </div>
         {slide?.text && (
-          <p className="mx-auto mt-8 max-w-2xl px-6 text-center font-sans text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <p className="mx-auto mt-10 max-w-2xl px-6 text-center font-sans text-2xl font-semibold tracking-tight text-white sm:text-4xl">
             {slide.text}
           </p>
         )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
+          <svg
+            className="h-6 w-6 animate-bounce text-white/50"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.5}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
       </div>
     );
   }
