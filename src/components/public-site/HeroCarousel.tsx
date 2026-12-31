@@ -136,6 +136,59 @@ export function HeroCarousel({
     );
   }
 
+  if (variant === "coverflow") {
+    // Carrousel "éventail" (31/12/2026, retour d'Adriel sur une vidéo de référence envoyée :
+    // cartes arrondies en éventail, celle du centre en focus) — fond sombre, cartes
+    // positionnées par transform CSS (translateX + scale + opacity) selon leur distance à la
+    // slide active, distance circulaire pour que ça boucle proprement des deux côtés.
+    const n = slides.length;
+    const slide = slides[active];
+    return (
+      <div className="relative w-full overflow-hidden bg-gray-950 pb-10 pt-12 sm:pt-16">
+        <div className="relative h-[42vh] min-h-[260px] w-full sm:h-[50vh]">
+          {slides.map((s, index) => {
+            let dist = index - active;
+            if (n > 0) {
+              if (dist > n / 2) dist -= n;
+              if (dist < -n / 2) dist += n;
+            }
+            const abs = Math.abs(dist);
+            const visible = abs <= 2;
+            const scale = abs === 0 ? 1 : abs === 1 ? 0.8 : 0.62;
+            const opacity = !visible ? 0 : abs === 0 ? 1 : abs === 1 ? 0.55 : 0.28;
+            const offset = dist * 150;
+            return (
+              <div
+                key={s.id}
+                onClick={() => visible && setActive(index)}
+                className={`absolute left-1/2 top-1/2 h-full w-[200px] overflow-hidden rounded-[28px] shadow-2xl transition-all duration-700 ease-out sm:w-[280px] sm:rounded-[36px] ${
+                  visible && abs > 0 ? "cursor-pointer" : ""
+                }`}
+                style={{
+                  transform: `translate(-50%, -50%) translateX(${offset}px) scale(${scale})`,
+                  opacity,
+                  zIndex: 30 - abs * 10,
+                  pointerEvents: visible ? "auto" : "none",
+                }}
+              >
+                {s.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />
+                )}
+              </div>
+            );
+          })}
+          {dots}
+        </div>
+        {slide?.text && (
+          <p className="mx-auto mt-8 max-w-2xl px-6 text-center font-sans text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            {slide.text}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   // "classic" (défaut/historique) et "bold" partagent la structure plein écran ; seul le
   // traitement du texte superposé change (voir className ci-dessous).
   return (

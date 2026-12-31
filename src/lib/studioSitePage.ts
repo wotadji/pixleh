@@ -202,9 +202,20 @@ export function reorderStudioSections(
  * stocké ici en clair plutôt que dans dictionaries.ts (contrairement à l'habillage visuel,
  * pas de valeur à le traduire).
  */
-export type StudioLayoutVariant = "classic" | "editorial" | "bold" | "minimal" | "gallery";
+export type StudioLayoutVariant = "classic" | "editorial" | "bold" | "minimal" | "gallery" | "coverflow";
 
-export const STUDIO_LAYOUT_VARIANTS: StudioLayoutVariant[] = ["classic", "editorial", "bold", "minimal", "gallery"];
+export const STUDIO_LAYOUT_VARIANTS: StudioLayoutVariant[] = [
+  "classic",
+  "editorial",
+  "bold",
+  "minimal",
+  "gallery",
+  // Carrousel "éventail" (31/12/2026, retour d'Adriel sur une vidéo de référence envoyée :
+  // cartes arrondies en éventail, celle du centre en focus, cf. HeroCarousel.tsx) — pas issu
+  // d'un des 23 sites Pixieset, c'est pourquoi son seul template (voir "eclat" plus bas) n'a
+  // pas de nom propre mais un nom descriptif.
+  "coverflow",
+];
 
 export type StudioTemplateId =
   | "morgan"
@@ -229,7 +240,8 @@ export type StudioTemplateId =
   | "esther"
   | "colorado"
   | "savannah"
-  | "essa";
+  | "essa"
+  | "eclat";
 
 export const STUDIO_TEMPLATE_IDS: StudioTemplateId[] = [
   "morgan",
@@ -255,6 +267,7 @@ export const STUDIO_TEMPLATE_IDS: StudioTemplateId[] = [
   "colorado",
   "savannah",
   "essa",
+  "eclat",
 ];
 
 export interface StudioTemplate {
@@ -494,6 +507,18 @@ export const STUDIO_TEMPLATES: Record<StudioTemplateId, StudioTemplate> = {
       ["about", "testimonials", "contactCta"]
     ),
   },
+  eclat: {
+    id: "eclat",
+    name: "Éclat",
+    // Carrousel "éventail" (31/12/2026) : pas un des 23 sites Pixieset, mais une vidéo de
+    // référence envoyée par Adriel (cartes arrondies en éventail, celle du centre en
+    // focus) — voir le rendu dans HeroCarousel.tsx (variant "coverflow").
+    layoutVariant: "coverflow",
+    sections: sections(
+      ["hero", "about", "portfolioPreview", "testimonials", "services", "contactCta"],
+      ["hero", "about", "portfolioPreview", "contactCta"]
+    ),
+  },
 };
 
 export interface StudioSiteConfig {
@@ -591,5 +616,13 @@ export const TEMPLATE_VISUAL_STYLES: Record<StudioLayoutVariant, StudioTemplateS
     ctaSubtitle: "mt-3 text-gray-500",
     ctaButton:
       "mt-6 inline-block border border-gray-300 px-7 py-2.5 text-xs uppercase tracking-widest text-gray-700 transition-colors hover:border-gray-900 hover:text-gray-900",
+  },
+  coverflow: {
+    heading: "font-sans text-3xl font-semibold tracking-tight sm:text-4xl",
+    ctaSection: "bg-gray-950",
+    ctaTitle: "font-sans text-2xl font-semibold tracking-tight text-white sm:text-3xl",
+    ctaSubtitle: "mt-3 text-gray-400",
+    ctaButton:
+      "mt-6 inline-block rounded-full bg-white px-8 py-3 text-sm font-semibold uppercase tracking-widest text-gray-950 transition-colors hover:bg-gray-200",
   },
 };
