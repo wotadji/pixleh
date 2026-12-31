@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { LogoCropModal } from "@/components/studio/LogoCropModal";
-import { BannerCropModal } from "@/components/studio/BannerCropModal";
 import { RichTextEditor } from "@/components/studio/RichTextEditor";
 import { PageSpinner } from "@/components/ui/Spinner";
 import { Modal } from "@/components/ui/Modal";
@@ -19,23 +18,11 @@ interface BookingTypeDTO {
   priceCents: number | null;
 }
 
-interface CarouselSlideDTO {
-  id: string;
-  text: string;
-  imageUrl: string | null;
-}
-
-function makeSlideId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
-  return `slide-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
 type SettingsTab =
   | "profile"
   | "account"
   | "password"
   | "watermark"
-  | "carousel"
   | "bookingTypes"
   | "billing"
   | "integrations";
@@ -86,7 +73,6 @@ export default function SettingsPage() {
     { key: "account", label: t("settings.accountSection"), icon: <TabIconAt /> },
     { key: "password", label: t("settings.passwordSection"), icon: <TabIconLock /> },
     { key: "watermark", label: t("settings.watermarkSection"), icon: <TabIconDroplet /> },
-    { key: "carousel", label: t("settings.carouselSection"), icon: <TabIconImages /> },
     { key: "bookingTypes", label: t("settings.bookingTypesSection"), icon: <TabIconCalendar /> },
     { key: "billing", label: t("settings.billingSection"), icon: <TabIconCard /> },
     { key: "integrations", label: t("settings.integrationsSection"), icon: <TabIconKey /> },
@@ -180,16 +166,6 @@ export default function SettingsPage() {
   const [watermarkEnabled, setWatermarkEnabled] = useState(true);
   const [watermarkText, setWatermarkText] = useState("");
 
-  // Carrousel (site public, affiché juste sous le header de la page d'accueil du studio)
-  const [carouselSlides, setCarouselSlides] = useState<CarouselSlideDTO[]>([]);
-  const [carouselUploadingId, setCarouselUploadingId] = useState<string | null>(null);
-  const [carouselSaving, setCarouselSaving] = useState(false);
-  const [carouselSaved, setCarouselSaved] = useState(false);
-  const [carouselError, setCarouselError] = useState<string | null>(null);
-  // Fichier en attente de recadrage (glisser/zoomer) avant l'upload effectif de la slide.
-  const [carouselCropTarget, setCarouselCropTarget] = useState<{ slideId: string; file: File } | null>(
-    null
-  );
 
   // Facturation (31/07/2026, demande d'Adriel : refonte pro de la facturation) — mentions
   // légales/bancaires affichées sur le PDF des factures, voir StudioSettings dans
@@ -253,9 +229,6 @@ export default function SettingsPage() {
         setBankName(d.studio?.settings?.bankName || "");
         setInvoiceLegalMentions(d.studio?.settings?.invoiceLegalMentions || "");
         setInvoiceNumberPrefix(d.studio?.settings?.invoiceNumberPrefix || "");
-        setCarouselSlides(
-          Array.isArray(d.studio?.settings?.carouselSlides) ? d.studio.settings.carouselSlides : []
-        );
         setBookingHours(d.studio?.settings?.bookingHours || DEFAULT_BOOKING_HOURS);
       });
   }
@@ -416,75 +389,6 @@ export default function SettingsPage() {
       setTimeout(() => setSaved(false), 2000);
     } catch {
       setSaveError(t("settings.serverUnreachable"));
-    }
-  }
-
-  function addCarouselSlide() {
-    setCarouselSlides((slides) => [...slides, { id: makeSlideId(), text: "", imageUrl: null }]);
-  }
-
-  function updateCarouselSlideText(id: string, text: string) {
-    setCarouselSlides((slides) => slides.map((s) => (s.id === id ? { ...s, text } : s)));
-  }
-
-  function removeCarouselSlide(id: string) {
-    setCarouselSlides((slides) => slides.filter((s) => s.id !== id));
-    // Best effort : libère le fichier stocké, sans bloquer l'UI sur le résultat.
-    fetch(`/api/settings/carousel-image/${id}`, { method: "DELETE" }).catch(() => {});
-  }
-
-  function moveCarouselSlide(id: string, direction: -1 | 1) {
-    setCarouselSlides((slides) => {
-      const index = slides.findIndex((s) => s.id === id);
-      const target = index + direction;
-      if (index === -1 || target < 0 || target >= slides.length) return slides;
-      const next = [...slides];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  }
-
-  async function uploadCarouselSlideImage(id: string, file: Blob) {
-    setCarouselUploadingId(id);
-    setCarouselError(null);
-    try {
-      const formData = new FormData();
-      formData.append("file", file, "slide.jpg");
-      const res = await fetch(`/api/settings/carousel-image/${id}`, { method: "POST", body: formData });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setCarouselError(data?.error ? String(data.error) : `${t("common.error")} ${res.status}`);
-        return;
-      }
-      setCarouselSlides((slides) => slides.map((s) => (s.id === id ? { ...s, imageUrl: data.imageUrl } : s)));
-    } catch {
-      setCarouselError(t("settings.serverUnreachable"));
-    } finally {
-      setCarouselUploadingId(null);
-    }
-  }
-
-  async function saveCarousel(e: React.FormEvent) {
-    e.preventDefault();
-    setCarouselError(null);
-    setCarouselSaving(true);
-    try {
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ carouselSlides }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setCarouselError(data?.error ? String(data.error) : `${t("common.error")} ${res.status}`);
-        return;
-      }
-      setCarouselSaved(true);
-      setTimeout(() => setCarouselSaved(false), 2000);
-    } catch {
-      setCarouselError(t("settings.serverUnreachable"));
-    } finally {
-      setCarouselSaving(false);
     }
   }
 
@@ -885,92 +789,6 @@ export default function SettingsPage() {
           </form>
         )}
 
-        {tab === "carousel" && (
-          <form onSubmit={saveCarousel} className="card space-y-4">
-            {carouselSlides.length === 0 && (
-              <p className="text-sm text-gray-500">{t("settings.carouselEmpty")}</p>
-            )}
-            <div className="space-y-4">
-              {carouselSlides.map((slide, index) => (
-                <div key={slide.id} className="flex gap-4 rounded-lg border border-gray-200 p-3">
-                  <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded bg-gray-100">
-                    {slide.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={slide.imageUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
-                        {t("settings.carouselBackgroundLabel")}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <input
-                      type="text"
-                      className="input w-full"
-                      placeholder={t("settings.carouselTextPlaceholder")}
-                      value={slide.text}
-                      onChange={(e) => updateCarouselSlideText(slide.id, e.target.value)}
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="btn-secondary cursor-pointer text-xs">
-                        {carouselUploadingId === slide.id
-                          ? t("settings.carouselUploading")
-                          : t("settings.carouselUpload")}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          disabled={carouselUploadingId === slide.id}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) setCarouselCropTarget({ slideId: slide.id, file });
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => moveCarouselSlide(slide.id, -1)}
-                        disabled={index === 0}
-                        className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-30"
-                        aria-label="Monter"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveCarouselSlide(slide.id, 1)}
-                        disabled={index === carouselSlides.length - 1}
-                        className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-30"
-                        aria-label="Descendre"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeCarouselSlide(slide.id)}
-                        className="ml-auto rounded border border-red-500 px-2.5 py-1 text-xs uppercase tracking-wide text-red-600 hover:bg-red-50"
-                      >
-                        {t("settings.carouselRemoveSlide")}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button type="button" onClick={addCarouselSlide} className="btn-secondary text-sm">
-              {t("settings.carouselAddSlide")}
-            </button>
-            <div>
-              <button type="submit" disabled={carouselSaving} className="btn-primary text-sm">
-                {t("common.save")}
-              </button>
-              {carouselSaved && <span className="ml-2 text-sm text-green-600">{t("common.saved")}</span>}
-              {carouselError && <span className="ml-2 text-sm text-red-600">{carouselError}</span>}
-            </div>
-          </form>
-        )}
-
         {tab === "bookingTypes" && (
           <div className="card space-y-3">
             <form onSubmit={addBookingType} className="flex flex-wrap items-end gap-3">
@@ -1248,18 +1066,6 @@ export default function SettingsPage() {
       {cropFile && (
         <LogoCropModal file={cropFile} onCancel={() => setCropFile(null)} onConfirm={uploadLogoBlob} t={t} />
       )}
-      {carouselCropTarget && (
-        <BannerCropModal
-          file={carouselCropTarget.file}
-          onCancel={() => setCarouselCropTarget(null)}
-          onConfirm={(blob) => {
-            const { slideId } = carouselCropTarget;
-            setCarouselCropTarget(null);
-            uploadCarouselSlideImage(slideId, blob);
-          }}
-          t={t}
-        />
-      )}
       <Modal
         open={deleteModalOpen}
         onClose={() => {
@@ -1364,17 +1170,6 @@ function TabIconDroplet() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M12 3.5S6 10 6 14.5a6 6 0 0 0 12 0C18 10 12 3.5 12 3.5Z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function TabIconImages() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <rect x="3" y="5" width="14" height="12" rx="2" />
-      <path d="M7 21h14V9" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="7.5" cy="9.5" r="1.3" />
-      <path d="M4 15l3.5-3.5L11 15" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
